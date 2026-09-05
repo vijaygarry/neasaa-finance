@@ -66,6 +66,36 @@ export interface TransactionDto {
   settlementDate: string | null;
 }
 
+// ── Account Snapshot ──────────────────────────────────────────────────────────
+
+export interface AccountSnapshotItemDto {
+  symbol: string;
+  optionSymbol: string | null;
+  description: string;
+  quantity: number | null;
+  lastPrice: number | null;
+  lastPriceChange: number | null;
+  currentValue: number | null;
+  averageCostBasis: number | null;
+  totalCostBasis: number | null;
+  todayGainLoss: number | null;
+  totalGainLoss: number | null;
+  percentOfAccount: number | null;
+}
+
+export const getAccountSnapshot = async (
+  accountId: number,
+  selectedDate: string | null
+): Promise<AccountSnapshotItemDto[]> => {
+  const params: Record<string, string> = { accountId: String(accountId) };
+  if (selectedDate) params.selectedDate = selectedDate;
+  const { data } = await apiClient.get<ApiResponse<{ positions: AccountSnapshotItemDto[] }>>(
+    '/api/account/snapshot',
+    { params }
+  );
+  return data.positions ?? [];
+};
+
 export const getAccountList = async (): Promise<AccountDto[]> => {
   const { data } = await apiClient.get<ApiResponse<{ accounts: AccountDto[] }>>(
     '/api/account/list'

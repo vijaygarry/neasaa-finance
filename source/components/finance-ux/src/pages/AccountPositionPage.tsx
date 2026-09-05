@@ -11,36 +11,60 @@ import {
   Chip,
   Divider,
   Button,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import UploadCsvDialog from '../components/UploadCsvDialog';
 import { useAccount } from '../context/AccountContext';
+import { getAccountSnapshot, AccountSnapshotItemDto } from '../services/financeApi';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
 interface Position {
   symbol: string;
+  optionSymbol: string | null;
   name: string;
   quantity: number;
-  avgCostBasis: number;   // cost per share
   lastPrice: number;
-  pricePaid: number;      // total cost (qty × avgCostBasis)
+  lastPriceChange: number;
+  avgCostBasis: number;
+  pricePaid: number;
+  currentValue: number;
+  todayGainLoss: number;
+  totalGainLoss: number;
+  percentOfAccount: number;
+}
+
+function toPosition(item: AccountSnapshotItemDto): Position {
+  return {
+    symbol: item.symbol,
+    optionSymbol: item.optionSymbol,
+    name: item.description,
+    quantity: item.quantity ?? 0,
+    lastPrice: item.lastPrice ?? 0,
+    lastPriceChange: item.lastPriceChange ?? 0,
+    avgCostBasis: item.averageCostBasis ?? 0,
+    pricePaid: item.totalCostBasis ?? 0,
+    currentValue: item.currentValue ?? 0,
+    todayGainLoss: item.todayGainLoss ?? 0,
+    totalGainLoss: item.totalGainLoss ?? 0,
+    percentOfAccount: item.percentOfAccount ?? 0,
+  };
 }
 
 // ─── Derived helpers ──────────────────────────────────────────────────────────
 
-function marketValue(p: Position) {
-  return p.quantity * p.lastPrice;
+function todayGainPct(p: Position) {
+  const prevValue = p.currentValue - p.todayGainLoss;
+  if (prevValue === 0) return 0;
+  return (p.todayGainLoss / prevValue) * 100;
 }
 
-function gainLossDollar(p: Position) {
-  return marketValue(p) - p.pricePaid;
-}
-
-function gainLossPct(p: Position) {
+function totalGainPct(p: Position) {
   if (p.pricePaid === 0) return 0;
-  return (gainLossDollar(p) / p.pricePaid) * 100;
+  return (p.totalGainLoss / p.pricePaid) * 100;
 }
 
 function fmt(n: number, decimals = 2) {
@@ -54,71 +78,104 @@ function fmtCurrency(n: number) {
   return `$${fmt(Math.abs(n))}`;
 }
 
-// ─── Sample positions (replace with API call once positions backend is ready) ─
-
-const SAMPLE_POSITIONS: Position[] = [
-  { symbol: 'AAPL', name: 'Apple Inc.', quantity: 50, avgCostBasis: 172.40, lastPrice: 211.18, pricePaid: 8_620.00 },
-  { symbol: 'MSFT', name: 'Microsoft Corp.', quantity: 20, avgCostBasis: 380.00, lastPrice: 415.32, pricePaid: 7_600.00 },
-  { symbol: 'NVDA', name: 'NVIDIA Corp.', quantity: 15, avgCostBasis: 620.50, lastPrice: 875.40, pricePaid: 9_307.50 },
-  { symbol: 'AMZN', name: 'Amazon.com Inc.', quantity: 10, avgCostBasis: 185.00, lastPrice: 198.62, pricePaid: 1_850.00 },
-  { symbol: 'GOOGL', name: 'Alphabet Inc.', quantity: 8, avgCostBasis: 155.00, lastPrice: 142.50, pricePaid: 1_240.00 },
-  { symbol: 'META', name: 'Meta Platforms Inc.', quantity: 12, avgCostBasis: 510.00, lastPrice: 568.90, pricePaid: 6_120.00 },
-  { symbol: 'TSLA', name: 'Tesla Inc.', quantity: 25, avgCostBasis: 230.00, lastPrice: 182.30, pricePaid: 5_750.00 },
-];
-
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function GainLossCell({ value, pct }: { value: number; pct: number }) {
-  const positive = value >= 0;
-  const color = positive ? 'success.main' : 'error.main';
-  const sign = positive ? '+' : '−';
-
+function SignedDollarCell({ value }: { value: number }) {
+  const pos = value >= 0;
   return (
     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 0.25 }}>
-        <Box>
-          <Typography variant="body2" sx={{ color, fontWeight: 600, lineHeight: 1.2 }}>
-            {sign}{fmtCurrency(value)}
-          </Typography>
-          <Typography variant="caption" sx={{ color, lineHeight: 1.2 }}>
-            {sign}{fmt(Math.abs(pct))}%
-          </Typography>
-        </Box>
-      </Box>
+      <Typography variant="body2" sx={{ color: pos ? 'success.main' : 'error.main' }}>
+        {pos ? '+' : '−'}{fmtCurrency(value)}
+      </Typography>
     </TableCell>
   );
 }
+
+function SignedPctCell({ value }: { value: number }) {
+  const pos = value >= 0;
+  return (
+    <TableCell align="right">
+      <Typography variant="body2" sx={{ color: pos ? 'success.main' : 'error.main' }}>
+        {pos ? '+' : '−'}{fmt(Math.abs(value))}%
+      </Typography>
+    </TableCell>
+  );
+}
+
+// function GainLossCell({ value, pct }: { value: number; pct: number }) {
+//   const pos = value >= 0;
+//   const color = pos ? 'success.main' : 'error.main';
+//   const sign = pos ? '+' : '−';
+//   return (
+//     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+//       <Box>
+//         <Typography variant="body2" sx={{ color, fontWeight: 600, lineHeight: 1.2 }}>
+//           {sign}{fmtCurrency(value)}
+//         </Typography>
+//         <Typography variant="caption" sx={{ color, lineHeight: 1.2 }}>
+//           {sign}{fmt(Math.abs(pct))}%
+//         </Typography>
+//       </Box>
+//     </TableCell>
+//   );
+// }
 
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function AccountPositionPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
+  const [selectedDate] = useState<string | null>(null);
+  const [snapshotItems, setSnapshotItems] = useState<AccountSnapshotItemDto[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const { selectedAccount } = useAccount();
 
-  const positions = SAMPLE_POSITIONS;
-  const stockMarketValue = positions.reduce((sum, p) => sum + marketValue(p), 0);
-  const stockCost = positions.reduce((sum, p) => sum + p.pricePaid, 0);
+  useEffect(() => {
+    if (!selectedAccount) return;
+    setLoading(true);
+    setError(null);
+    setSnapshotItems([]);
+    getAccountSnapshot(selectedAccount.accountId, selectedDate)
+      .then(setSnapshotItems)
+      .catch(() => setError('Failed to load account snapshot.'))
+      .finally(() => setLoading(false));
+  }, [selectedAccount, selectedDate]);
+
+  const positions: Position[] = snapshotItems.map(toPosition);
 
   const balance = selectedAccount?.currentBalance ?? null;
+  const stockMarketValue = positions.reduce((sum, p) => sum + p.currentValue, 0);
+  const stockCost = positions.reduce((sum, p) => sum + p.pricePaid, 0);
+  const stockTodayGainLoss = positions.reduce((sum, p) => sum + p.todayGainLoss, 0);
+  const stockTotalGainLoss = positions.reduce((sum, p) => sum + p.totalGainLoss, 0);
+
   const cashValue = balance != null ? balance - stockMarketValue : 0;
   const cashPosition: Position = {
     symbol: 'CASH',
+    optionSymbol: null,
     name: 'Cash and Sweep Vehicle',
     quantity: cashValue,
-    avgCostBasis: 1.00,
     lastPrice: 1.00,
+    lastPriceChange: 0,
+    avgCostBasis: 1.00,
     pricePaid: cashValue,
+    currentValue: cashValue,
+    todayGainLoss: 0,
+    totalGainLoss: 0,
+    percentOfAccount: 0,
   };
 
   const allPositions = balance != null ? [...positions, cashPosition] : positions;
 
   const totalMarketValue = balance ?? stockMarketValue;
   const totalCost = stockCost + (balance != null ? cashValue : 0);
-  const totalGainLoss = totalMarketValue - totalCost;
-  const totalGainLossPct = totalCost > 0 ? (totalGainLoss / totalCost) * 100 : 0;
+  const totalGainLoss = stockTotalGainLoss;
+  const totalGainLossPct = stockCost > 0 ? (totalGainLoss / stockCost) * 100 : 0;
+  const prevStockMarketValue = stockMarketValue - stockTodayGainLoss;
+  const totalTodayGainPct = prevStockMarketValue !== 0 ? (stockTodayGainLoss / prevStockMarketValue) * 100 : 0;
 
   return (
-    <Box sx={{ px: 4, pt: 1, pb: 4, maxWidth: 1200, mx: 'auto' }}>
+    <Box sx={{ px: 4, pt: 1, pb: 4, maxWidth: 1760, mx: 'auto' }}>
 
       {/* ── Account Info Cards ── */}
       <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mb: 4 }}>
@@ -181,73 +238,82 @@ export default function AccountPositionPage() {
         </Box>
       </Box>
 
+      {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>}
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+
       <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
         <Table size="small" id="account-positions-table">
           <TableHead>
             <TableRow sx={{ '& th': { fontWeight: 700, whiteSpace: 'nowrap', bgcolor: 'action.hover' } }}>
-              <TableCell>Symbol / Name</TableCell>
+              <TableCell sx={{ minWidth: 180 }}>Symbol</TableCell>
               <TableCell align="right">Last Price</TableCell>
+              <TableCell align="right">Last Price Change</TableCell>
+              <TableCell align="right">Today's Gain $</TableCell>
+              <TableCell align="right">Today's Gain %</TableCell>
+              <TableCell align="right">Total Gain $</TableCell>
+              <TableCell align="right">Total Gain %</TableCell>
               <TableCell align="right">Qty</TableCell>
-              <TableCell align="right">Cost Basis</TableCell>
-              <TableCell align="right">Price Paid</TableCell>
+              <TableCell align="right">Avg. Cost Basis</TableCell>
+              <TableCell align="right">Total Cost Basis</TableCell>
               <TableCell align="right">Market Value</TableCell>
-              <TableCell align="right">Gain / Loss</TableCell>
+              <TableCell align="right">% of Account</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {allPositions.map((p) => {
-              const gl = gainLossDollar(p);
-              const glp = gainLossPct(p);
-              const mv = marketValue(p);
-
-              return (
-                <TableRow
-                  key={p.symbol}
-                  hover
-                  sx={{ '&:last-child td': { border: 0 } }}
-                >
-                  <TableCell>
-                    <Box>
-                      <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                        {p.symbol}
-                      </Typography>
-                      <Typography variant="caption" color="text.secondary">
-                        {p.name}
-                      </Typography>
-                    </Box>
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography variant="body2">${fmt(p.lastPrice)}</Typography>
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography variant="body2">{p.quantity}</Typography>
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography variant="body2">${fmt(p.avgCostBasis)}</Typography>
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography variant="body2">${fmt(p.pricePaid)}</Typography>
-                  </TableCell>
-                  <TableCell align="right">
-                    <Typography variant="body2">${fmt(mv)}</Typography>
-                  </TableCell>
-                  <GainLossCell value={gl} pct={glp} />
-                </TableRow>
-              );
-            })}
+            {allPositions.map((p: Position) => (
+              <TableRow key={p.symbol} hover sx={{ '&:last-child td': { border: 0 } }}>
+                <TableCell>
+                  <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 700 }}>{p.optionSymbol ?? p.symbol}</Typography>
+                    <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.65rem', lineHeight: 1.2, display: 'block' }}>{p.name}</Typography>
+                  </Box>
+                </TableCell>
+                <TableCell align="right">
+                  <Typography variant="body2">${fmt(p.lastPrice)}</Typography>
+                </TableCell>
+                <SignedDollarCell value={p.lastPriceChange} />
+                <SignedDollarCell value={p.todayGainLoss} />
+                <SignedPctCell value={todayGainPct(p)} />
+                <SignedDollarCell value={p.totalGainLoss} />
+                <SignedPctCell value={totalGainPct(p)} />
+                <TableCell align="right">
+                  <Typography variant="body2">{fmt(p.quantity)}</Typography>
+                </TableCell>
+                <TableCell align="right">
+                  <Typography variant="body2">${fmt(p.avgCostBasis)}</Typography>
+                </TableCell>
+                <TableCell align="right">
+                  <Typography variant="body2">${fmt(p.pricePaid)}</Typography>
+                </TableCell>
+                <TableCell align="right">
+                  <Typography variant="body2">${fmt(p.currentValue)}</Typography>
+                </TableCell>
+                {/* <GainLossCell value={p.totalGainLoss} pct={totalGainPct(p)} /> */}
+                <TableCell align="right">
+                  <Typography variant="body2">{fmt(p.percentOfAccount)}%</Typography>
+                </TableCell>
+              </TableRow>
+            ))}
 
             {/* Totals row */}
             <TableRow sx={{ bgcolor: 'action.selected', '& td': { fontWeight: 700, borderTop: '2px solid', borderColor: 'divider' } }}>
-              <TableCell colSpan={4}>
+              <TableCell>
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>Total</Typography>
               </TableCell>
+              <TableCell colSpan={2} />
+              <SignedDollarCell value={stockTodayGainLoss} />
+              <SignedPctCell value={totalTodayGainPct} />
+              <SignedDollarCell value={stockTotalGainLoss} />
+              <SignedPctCell value={totalGainLossPct} />
+              <TableCell colSpan={2} />
               <TableCell align="right">
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>${fmt(totalCost)}</Typography>
               </TableCell>
               <TableCell align="right">
                 <Typography variant="body2" sx={{ fontWeight: 700 }}>${fmt(totalMarketValue)}</Typography>
               </TableCell>
-              <GainLossCell value={totalGainLoss} pct={totalGainLossPct} />
+              {/* <GainLossCell value={totalGainLoss} pct={totalGainLossPct} /> */}
+              <TableCell />
             </TableRow>
           </TableBody>
         </Table>

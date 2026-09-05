@@ -35,7 +35,7 @@ public class GetAccountListOperation
     public GetAccountListResponse doExecute(EmptyOperationRequest request) throws OperationException {
         //TODO: Replace this with the actual userId from the session context. For now, we will use a hardcoded userId.
         //int userId = getContext().getAppSessionUser().getUserId();
-        int userId = 3;
+        int userId = 2;
         log.info("Fetching account list for userId={}", userId);
 
         List<Account> accounts = accountDao.getAccountsByUserId(userId);

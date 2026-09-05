@@ -7,6 +7,7 @@ import java.sql.PreparedStatement;
 import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 import lombok.extern.log4j.Log4j2;
 import org.springframework.jdbc.core.BatchPreparedStatementSetter;
 import org.springframework.stereotype.Repository;
@@ -16,15 +17,23 @@ import org.springframework.stereotype.Repository;
 public class AccountSnapshotDao extends AbstractDao {
 
   private static final String SELECT_COLUMNS =
-      "SELECT ACCOUNTID, SNAPSHOTDATE, SYMBOL, OPTIONSYMBOL, DESCRIPTION,"
-          + " QUANTITY, LASTPRICE, LASTPRICECHANGE, CURRENTVALUE,"
-          + " AVERAGECOSTBASIS, TOTALCOSTBASIS, TODAYGAINLOSS, TOTALGAINLOSS,"
-          + " PERCENTOFACCOUNT, CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE";
+      "SELECT s.ACCOUNTID, s.SNAPSHOTDATE, s.SYMBOL, s.OPTIONSYMBOL, s.DESCRIPTION,"
+          + " s.QUANTITY, s.LASTPRICE, s.LASTPRICECHANGE, s.CURRENTVALUE,"
+          + " s.AVERAGECOSTBASIS, s.TOTALCOSTBASIS, s.TODAYGAINLOSS, s.TOTALGAINLOSS,"
+          + " s.PERCENTOFACCOUNT, s.CREATEDBY, s.CREATEDDATE, s.LASTUPDATEDBY, s.LASTUPDATEDDATE";
 
   private static final String TABLE = BASE_SCHEMA_NAME + "ACCOUNTSNAPSHOT";
+  private static final String ACCOUNT_TABLE = BASE_SCHEMA_NAME + "ACCOUNT";
 
   private static final String SELECT_BY_ACCOUNT_AND_DATE =
-      SELECT_COLUMNS + " FROM " + TABLE + " WHERE ACCOUNTID = ? AND SNAPSHOTDATE = ?";
+      SELECT_COLUMNS + " FROM " + TABLE + " s"
+          + " JOIN " + ACCOUNT_TABLE + " a ON s.ACCOUNTID = a.ACCOUNTID"
+          + " WHERE s.ACCOUNTID = ? AND s.SNAPSHOTDATE = ? AND a.USERID = ?";
+
+  private static final String SELECT_LATEST_SNAPSHOT_DATE =
+      "SELECT MAX(s.SNAPSHOTDATE) AS SNAPSHOTDATE FROM " + TABLE + " s"
+          + " JOIN " + ACCOUNT_TABLE + " a ON s.ACCOUNTID = a.ACCOUNTID"
+          + " WHERE s.ACCOUNTID = ? AND a.USERID = ?";
 
   private static final String SELECT_SNAPSHOT_DATES =
       "SELECT DISTINCT SNAPSHOTDATE FROM " + TABLE
@@ -75,12 +84,28 @@ public class AccountSnapshotDao extends AbstractDao {
     }
   }
 
-  public List<AccountSnapshot> getAccountSnapshot(long accountId, LocalDate date) {
+  public Optional<LocalDate> getLatestSnapshotDate(long accountId, int userId) {
     try {
       return getJdbcTemplate()
-          .query(SELECT_BY_ACCOUNT_AND_DATE, new AccountSnapshotRowMapper(), accountId, date);
+          .query(SELECT_LATEST_SNAPSHOT_DATE,
+              (rs, rowNum) -> getLocalDateFromResultSet(rs, "SNAPSHOTDATE"),
+              accountId, userId)
+          .stream()
+          .filter(d -> d != null)
+          .findFirst();
     } catch (Exception e) {
-      log.error("Failed to get account snapshot for accountId {} date {}", accountId, date, e);
+      log.error("Failed to get latest snapshot date for accountId {} userId {}", accountId, userId, e);
+      throw new InternalServerException(
+          "Internal error while processing your request, please try again.");
+    }
+  }
+
+  public List<AccountSnapshot> getAccountSnapshot(long accountId, LocalDate date, int userId) {
+    try {
+      return getJdbcTemplate()
+          .query(SELECT_BY_ACCOUNT_AND_DATE, new AccountSnapshotRowMapper(), accountId, date, userId);
+    } catch (Exception e) {
+      log.error("Failed to get account snapshot for accountId {} date {} userId {}", accountId, date, userId, e);
       throw new InternalServerException(
           "Internal error while processing your request, please try again.");
     }

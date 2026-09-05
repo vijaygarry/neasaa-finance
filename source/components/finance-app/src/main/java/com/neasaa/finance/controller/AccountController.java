@@ -2,13 +2,18 @@ package com.neasaa.finance.controller;
 
 import com.neasaa.base.app.operation.model.EmptyOperationRequest;
 import com.neasaa.finance.operation.account.GetAccountListOperation;
+import com.neasaa.finance.operation.account.GetAccountSnapshotOperation;
 import com.neasaa.finance.operation.account.UploadAccountSnapshotOperation;
 import com.neasaa.finance.operation.account.model.GetAccountListResponse;
+import com.neasaa.finance.operation.account.model.GetAccountSnapshotRequest;
+import com.neasaa.finance.operation.account.model.GetAccountSnapshotResponse;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotRequest;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotResponse;
 import com.neasaa.finance.webutils.WebRequestHandler;
 import java.io.File;
 import java.nio.file.Files;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -25,6 +30,17 @@ public class AccountController {
     @GetMapping("/list")
     public ResponseEntity<GetAccountListResponse> getAccountList() {
         return WebRequestHandler.processRequest(GetAccountListOperation.class, new EmptyOperationRequest());
+    }
+
+    @GetMapping("/snapshot")
+    public ResponseEntity<GetAccountSnapshotResponse> getAccountSnapshot(
+            @RequestParam("accountId") long accountId,
+            @RequestParam(value = "selectedDate", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate selectedDate) {
+
+        GetAccountSnapshotRequest request = new GetAccountSnapshotRequest();
+        request.setAccountId(accountId);
+        request.setSelectedDate(selectedDate);
+        return WebRequestHandler.processRequest(GetAccountSnapshotOperation.class, request);
     }
 
     @PostMapping(value = "/uploadsnapshot", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
