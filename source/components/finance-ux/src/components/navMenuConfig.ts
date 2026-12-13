@@ -12,4 +12,7 @@ export const navItems: NavItem[] = [
     { label: 'Cash Secured Put Strategy', path: '/cash-secured-put-strategy' },
   ]},
   { label: 'Accounts', path: '/accounts' },
+  { label: 'Calculators', paths: [
+    { label: 'Mortgage Calculator', path: '/calculators/mortgage' },
+  ]},
 ];

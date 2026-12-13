@@ -8,6 +8,7 @@ import CashSecuredPutStrategyPage from './pages/CashSecuredPutStrategyPage';
 import AccountsImportPage from './pages/AccountsImportPage';
 import AccountPositionPage from './pages/AccountPositionPage';
 import AccountTransactionsPage from './pages/AccountTransactionsPage';
+import MortgageCalculatorPage from './pages/MortgageCalculatorPage';
 import { AccountProvider } from './context/AccountContext';
 
 function App() {
@@ -24,6 +25,7 @@ function App() {
             <Route path="/accounts" element={<AccountsImportPage />} />
             <Route path="/accounts/position" element={<AccountPositionPage />} />
             <Route path="/accounts/transactions" element={<AccountTransactionsPage />} />
+            <Route path="/calculators/mortgage" element={<MortgageCalculatorPage />} />
           </Route>
         </Routes>
       </BrowserRouter>
