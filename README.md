@@ -88,7 +88,18 @@ cd <neasaa-finance>/source
 ./gradlew runFinanceApp
 ```
 
+### Step 7: Start the UX Dev Server (for local frontend development)
 
+In a separate terminal, start the React dev server:
+
+```bash
+cd source/components/finance-ux
+npm start
+```
+
+The dev server runs at **http://localhost:3000** and proxies all `/api/*` calls to the Spring Boot backend on port 8080. Keep both servers running when testing UX changes locally.
+
+> The backend (`./gradlew runFinanceApp`) must be running before the UX dev server can make API calls.
 
 Sample command:
 ```
