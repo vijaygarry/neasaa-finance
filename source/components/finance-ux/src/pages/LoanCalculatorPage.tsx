@@ -1,4 +1,4 @@
-import { useState, Fragment } from 'react';
+import { useState, Fragment, useEffect, useRef } from 'react';
 import {
   Box,
   Typography,
@@ -31,7 +31,7 @@ function formatCurrency(value: number): string {
   return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
 }
 
-interface MortgageResult {
+interface LoanResult {
   loanAmount: number;
   monthlyPayment: number;
   numPayments: number;
@@ -39,6 +39,15 @@ interface MortgageResult {
   annualPayment: number;
   totalAmountPaid: number;
   totalInterestPaid: number;
+}
+
+interface LoanParams {
+  homePrice: number;
+  downPayment: number;
+  interestRate: number;
+  loanTerm: number;
+  startMonth: number;
+  startYear: number;
 }
 
 interface AmortizationRow {
@@ -92,14 +101,14 @@ function computeAmortizationSchedule(
   return rows;
 }
 
-function computeMortgage(
+function computeLoan(
   homePrice: number,
   downPayment: number,
   annualRate: number,
   termYears: number,
   startMonth: number,
   startYear: number,
-): MortgageResult {
+): LoanResult {
   const loanAmount = homePrice - downPayment;
   const r = annualRate / 100 / 12;
   const n = termYears * 12;
@@ -123,7 +132,7 @@ const currentDate = new Date();
 const DEFAULT_START_MONTH = currentDate.getMonth() + 1;
 const DEFAULT_START_YEAR = currentDate.getFullYear();
 
-export default function MortgageCalculatorPage() {
+export default function LoanCalculatorPage() {
   const [homePrice, setHomePrice] = useState('');
   const [downPayment, setDownPayment] = useState('');
   const [interestRate, setInterestRate] = useState('6');
@@ -131,9 +140,27 @@ export default function MortgageCalculatorPage() {
   const [startMonth, setStartMonth] = useState<number>(DEFAULT_START_MONTH);
   const [startYear, setStartYear] = useState(String(DEFAULT_START_YEAR));
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [result, setResult] = useState<MortgageResult | null>(null);
+  const [result, setResult] = useState<LoanResult | null>(null);
+  const [loanParams, setLoanParams] = useState<LoanParams | null>(null);
   const [schedule, setSchedule] = useState<AmortizationRow[]>([]);
   const [expandedYears, setExpandedYears] = useState<Set<number>>(new Set());
+  const [printPending, setPrintPending] = useState(false);
+  const savedExpandedRef = useRef<Set<number>>(new Set());
+
+  // Runs after React has committed the fully-expanded DOM, then opens the print dialog.
+  // Using afterprint (once) to restore the user's previous expand state after the dialog closes.
+  useEffect(() => {
+    if (!printPending) return;
+    setPrintPending(false);
+    window.addEventListener('afterprint', () => setExpandedYears(savedExpandedRef.current), { once: true });
+    window.print();
+  }, [printPending]);
+
+  function handlePrint() {
+    savedExpandedRef.current = new Set(expandedYears);
+    setExpandedYears(new Set(schedule.map((r) => r.year)));
+    setPrintPending(true);
+  }
 
   function toggleYear(year: number) {
     setExpandedYears((prev) => {
@@ -157,7 +184,7 @@ export default function MortgageCalculatorPage() {
     const term = parseFloat(loanTerm);
     const year = parseInt(startYear, 10);
 
-    if (!homePrice || isNaN(hp) || hp <= 0) errs.homePrice = 'Enter a valid home price.';
+    if (!homePrice || isNaN(hp) || hp <= 0) errs.homePrice = 'Enter a valid loan value.';
     if (!downPayment || isNaN(dp) || dp < 0) errs.downPayment = 'Enter a valid down payment.';
     if (!isNaN(hp) && !isNaN(dp) && dp > hp) errs.downPayment = 'Down payment cannot exceed home price.';
     if (!interestRate || isNaN(rate) || rate < 0 || rate > 100) errs.interestRate = 'Enter a valid interest rate.';
@@ -176,8 +203,9 @@ export default function MortgageCalculatorPage() {
     const rate = parseFloat(interestRate);
     const term = parseInt(loanTerm, 10);
     const year = parseInt(startYear, 10);
-    const res = computeMortgage(hp, dp, rate, term, startMonth, year);
+    const res = computeLoan(hp, dp, rate, term, startMonth, year);
     setResult(res);
+    setLoanParams({ homePrice: hp, downPayment: dp, interestRate: rate, loanTerm: term, startMonth, startYear: year });
     setSchedule(computeAmortizationSchedule(res.loanAmount, res.monthlyPayment, rate, term, startMonth, year));
     setExpandedYears(new Set());
   }
@@ -207,19 +235,28 @@ export default function MortgageCalculatorPage() {
 
   return (
     <Box sx={{ p: 4 }}>
-      <Typography variant="h4" gutterBottom>
-        Mortgage Calculator
-      </Typography>
+      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
+        <Typography variant="h4">Loan Calculator</Typography>
+        {result && (
+          <Button
+            variant="outlined"
+            onClick={handlePrint}
+            sx={{ '@media print': { display: 'none' } }}
+          >
+            Save as PDF
+          </Button>
+        )}
+      </Box>
 
       <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
         {/* Form */}
-        <Grid size={{ xs: 12, md: 4 }}>
+        <Grid size={{ xs: 12, md: 4 }} sx={{ '@media print': { display: 'none' } }}>
           <Paper sx={{ p: 3 }}>
             <Grid container spacing={3}>
-              {/* Home Price */}
+              {/* Loan Value */}
               <Grid size={{ xs: 12 }}>
                 <TextField
-                  label="Home Price"
+                  label="Loan Value"
                   value={homePrice}
                   onChange={(e) => setHomePrice(e.target.value)}
                   fullWidth
@@ -307,9 +344,38 @@ export default function MortgageCalculatorPage() {
         </Grid>
 
         {/* Results */}
-        <Grid size={{ xs: 12, md: 8 }}>
-          {result && (
-            <Paper sx={{ p: 3 }}>
+        <Grid size={{ xs: 12, md: 8 }} sx={{ '@media print': { flexBasis: '100%', maxWidth: '100%' } }}>
+          {result && loanParams && (
+            <Paper sx={{ p: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+              {/* Loan details — always visible on screen and in print */}
+              <Box
+                sx={{
+                  mb: 3,
+                  p: 2,
+                  backgroundColor: '#e3f2fd',
+                  borderRadius: 1,
+                  '@media print': { borderRadius: 0 },
+                }}
+              >
+                <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: '#1565c0' }}>
+                  Loan Details
+                </Typography>
+                <Box sx={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                  {[
+                    { label: 'Loan Value',    value: formatCurrency(loanParams.homePrice) },
+                    { label: 'Down Payment',  value: `${formatCurrency(loanParams.downPayment)} (${loanParams.homePrice > 0 ? ((loanParams.downPayment / loanParams.homePrice) * 100).toFixed(1) + '%' : '—'})` },
+                    { label: 'Interest Rate', value: `${loanParams.interestRate}%` },
+                    { label: 'Loan Term',     value: `${loanParams.loanTerm} years` },
+                    { label: 'Start Date',    value: `${MONTHS[loanParams.startMonth - 1]} ${loanParams.startYear}` },
+                  ].map(({ label, value }) => (
+                    <Box key={label}>
+                      <Typography variant="caption" sx={{ color: 'text.secondary', display: 'block' }}>{label}</Typography>
+                      <Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
+                    </Box>
+                  ))}
+                </Box>
+              </Box>
+
               <Typography variant="h6" gutterBottom>
                 Results
               </Typography>
@@ -323,6 +389,11 @@ export default function MortgageCalculatorPage() {
                         borderRadius: 1,
                         bgcolor: 'action.hover',
                         height: '100%',
+                        '@media print': {
+                          backgroundColor: '#e3f2fd',
+                          borderLeft: '4px solid #1565c0',
+                          borderRadius: 0,
+                        },
                       }}
                     >
                       <Typography variant="body2" color="text.secondary" gutterBottom>
@@ -342,13 +413,13 @@ export default function MortgageCalculatorPage() {
 
       {/* Amortization Table */}
       {yearGroups.length > 0 && (
-        <Paper sx={{ mt: 3 }}>
+        <Paper sx={{ mt: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
           <Box sx={{ p: 2, pb: 1 }}>
             <Typography variant="h6">Amortization Schedule</Typography>
           </Box>
-          <TableContainer sx={{ maxHeight: 520 }}>
+          <TableContainer sx={{ maxHeight: 520, '@media print': { maxHeight: 'none', overflow: 'visible' } }}>
             <Table stickyHeader size="small">
-              <TableHead>
+              <TableHead sx={{ '@media print': { '& th': { backgroundColor: '#1565c0', color: '#ffffff' } } }}>
                 <TableRow>
                   <TableCell>#</TableCell>
                   <TableCell>Date</TableCell>
@@ -371,7 +442,7 @@ export default function MortgageCalculatorPage() {
                       {/* Year summary row — click to expand/collapse */}
                       <TableRow
                         onClick={() => toggleYear(year)}
-                        sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none' }}
+                        sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', '@media print': { '& td': { backgroundColor: '#bbdefb' } } }}
                       >
                         <TableCell sx={{ fontWeight: 700 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

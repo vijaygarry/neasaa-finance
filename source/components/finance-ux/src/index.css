@@ -10,3 +10,35 @@ code {
   font-family: source-code-pro, Menlo, Monaco, Consolas, 'Courier New',
     monospace;
 }
+
+@media print {
+  /* Force the browser to preserve background colors and images */
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Remove sticky positioning so the table header doesn't repeat at the bottom of the page */
+  th {
+    position: static !important;
+    top: auto !important;
+  }
+
+  /* Compact table to prevent last column overflow */
+  table {
+    font-size: 10px !important;
+    width: 100% !important;
+    table-layout: fixed !important;
+  }
+
+  td, th {
+    padding: 3px 5px !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    word-break: break-all !important;
+  }
+}
+
+@page {
+  margin: 0.5in;
+}
