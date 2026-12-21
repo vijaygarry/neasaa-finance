@@ -16,5 +16,6 @@ export const navItems: NavItem[] = [
     { label: 'Loan Calculator', path: '/calculators/loan' },
     { label: 'Advanced Loan Calculator', path: '/calculators/advanced-loan' },
     { label: 'Mortgage Calculator', path: '/calculators/mortgage' },
+    { label: 'Compounding Calculator', path: '/calculators/compounding' },
   ]},
 ];
