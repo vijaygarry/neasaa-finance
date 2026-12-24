@@ -12,11 +12,11 @@ public class AccountSnapshotRowMapper implements RowMapper<AccountSnapshot> {
   @Override
   public AccountSnapshot mapRow(ResultSet aRs, int aRowNum) throws SQLException {
     String symbol = aRs.getString("SYMBOL");
-    String rawOptionSymbol = aRs.getString("OPTIONSYMBOL");
+    String rawPositionSymbol = aRs.getString("POSITIONSYMBOL");
 
     OptionSymbol parsedOptionSymbol = null;
-    if (rawOptionSymbol != null && !rawOptionSymbol.equals(symbol)) {
-      parsedOptionSymbol = OptionSymbol.parse(rawOptionSymbol);
+    if (rawPositionSymbol != null && !rawPositionSymbol.equals(symbol)) {
+      parsedOptionSymbol = OptionSymbol.parse(rawPositionSymbol);
     }
 
     return AccountSnapshot.builder()
@@ -27,13 +27,16 @@ public class AccountSnapshotRowMapper implements RowMapper<AccountSnapshot> {
         .description(aRs.getString("DESCRIPTION"))
         .quantity(aRs.getBigDecimal("QUANTITY"))
         .lastPrice(aRs.getBigDecimal("LASTPRICE"))
-        .lastPriceChange(aRs.getBigDecimal("LASTPRICECHANGE"))
+        .priceChange(aRs.getBigDecimal("PRICECHANGE"))
         .currentValue(aRs.getBigDecimal("CURRENTVALUE"))
-        .averageCostBasis(aRs.getBigDecimal("AVERAGECOSTBASIS"))
+        .avgCostBasis(aRs.getBigDecimal("AVGCOSTBASIS"))
         .totalCostBasis(aRs.getBigDecimal("TOTALCOSTBASIS"))
-        .todayGainLoss(aRs.getBigDecimal("TODAYGAINLOSS"))
+        .dailyGainLoss(aRs.getBigDecimal("DAILYGAINLOSS"))
+        .dailyGainLossPercent(aRs.getBigDecimal("DAILYGAINLOSSPERCENT"))
         .totalGainLoss(aRs.getBigDecimal("TOTALGAINLOSS"))
+        .totalGainLossPercent(aRs.getBigDecimal("TOTALGAINLOSSPERCENT"))
         .percentOfAccount(aRs.getBigDecimal("PERCENTOFACCOUNT"))
+        .positionType(aRs.getString("POSITIONTYPE"))
         .createdBy(aRs.getInt("CREATEDBY"))
         .createdDate(AbstractDao.getTimestampFromResultSet(aRs, "CREATEDDATE"))
         .lastUpdatedBy(aRs.getInt("LASTUPDATEDBY"))

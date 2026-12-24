@@ -4,7 +4,7 @@ CREATE TABLE finance_schema.accountsnapshot (
     accountid integer NOT NULL,
     snapshotdate date NOT NULL,
     symbol character varying(55) NOT NULL,
-    positionsymbol character varying(255) NOT NULL,
+    optionsymbol character varying(255) NOT NULL,
     description character varying(255),
     quantity numeric(19,4) NOT NULL,
     lastprice numeric(19,4) NOT NULL,
@@ -38,7 +38,7 @@ COMMENT ON COLUMN finance_schema.accountsnapshot.snapshotdate
 COMMENT ON COLUMN finance_schema.accountsnapshot.symbol
     IS 'Underlying ticker symbol. For options this is the underlying, not the contract symbol.';
 
-COMMENT ON COLUMN finance_schema.accountsnapshot.positionsymbol
+COMMENT ON COLUMN finance_schema.accountsnapshot.optionsymbol
     IS 'PK part 3 — full position identifier. Option contract symbol (e.g. TSLA240119C200) for options; same as symbol for equities, ETFs, and other non-option positions.';
 
 COMMENT ON COLUMN finance_schema.accountsnapshot.description
@@ -93,7 +93,7 @@ COMMENT ON COLUMN finance_schema.accountsnapshot.lastupdateddate
     IS 'Timestamp when this record was last updated.';
 
 ALTER TABLE ONLY finance_schema.accountsnapshot
-    ADD CONSTRAINT accountsnapshot_pkey PRIMARY KEY (accountid, snapshotdate, positionsymbol);
+    ADD CONSTRAINT accountsnapshot_pkey PRIMARY KEY (accountid, snapshotdate, optionsymbol);
 
 ALTER TABLE ONLY finance_schema.accountsnapshot
     ADD CONSTRAINT accountsnapshot_accountid_fkey FOREIGN KEY (accountid)

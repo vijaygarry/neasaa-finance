@@ -9,9 +9,10 @@ import lombok.Getter;
 public class AccountDetail {
 
     private long accountId;
-    private String accountNumber;
     private String accountName;
-    private String bankName;
+    private String platformName;
+    private String platformAccountId;
     private String accountType;
     private BigDecimal currentBalance;
+    private String status;
 }

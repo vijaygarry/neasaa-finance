@@ -8,7 +8,7 @@ CREATE TABLE finance_schema.accountactivity (
     txndate date NOT NULL,
     settlementdate date,
     symbol character varying(55) NOT NULL,
-    positionsymbol character varying(255),
+    optionsymbol character varying(255),
     description character varying(255),
     quantity numeric(19,4),
     price numeric(19,4),
@@ -61,7 +61,7 @@ COMMENT ON COLUMN finance_schema.accountactivity.settlementdate
 COMMENT ON COLUMN finance_schema.accountactivity.symbol
     IS 'Underlying ticker symbol. Use CASH for deposit and withdrawal transactions; use the stock symbol for dividend and interest transactions.';
 
-COMMENT ON COLUMN finance_schema.accountactivity.positionsymbol
+COMMENT ON COLUMN finance_schema.accountactivity.optionsymbol
     IS 'Full position identifier — option contract symbol for options (e.g. AAPL240315C150), same as symbol otherwise.';
 
 COMMENT ON COLUMN finance_schema.accountactivity.description

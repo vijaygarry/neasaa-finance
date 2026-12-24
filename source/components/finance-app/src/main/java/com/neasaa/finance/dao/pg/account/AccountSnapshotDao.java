@@ -17,13 +17,14 @@ import org.springframework.stereotype.Repository;
 public class AccountSnapshotDao extends AbstractDao {
 
   private static final String SELECT_COLUMNS =
-      "SELECT s.ACCOUNTID, s.SNAPSHOTDATE, s.SYMBOL, s.OPTIONSYMBOL, s.DESCRIPTION,"
-          + " s.QUANTITY, s.LASTPRICE, s.LASTPRICECHANGE, s.CURRENTVALUE,"
-          + " s.AVERAGECOSTBASIS, s.TOTALCOSTBASIS, s.TODAYGAINLOSS, s.TOTALGAINLOSS,"
-          + " s.PERCENTOFACCOUNT, s.CREATEDBY, s.CREATEDDATE, s.LASTUPDATEDBY, s.LASTUPDATEDDATE";
+      "SELECT s.ACCOUNTID, s.SNAPSHOTDATE, s.SYMBOL, s.POSITIONSYMBOL, s.DESCRIPTION,"
+          + " s.QUANTITY, s.LASTPRICE, s.PRICECHANGE, s.CURRENTVALUE,"
+          + " s.AVGCOSTBASIS, s.TOTALCOSTBASIS, s.DAILYGAINLOSS, s.DAILYGAINLOSSPERCENT,"
+          + " s.TOTALGAINLOSS, s.TOTALGAINLOSSPERCENT, s.PERCENTOFACCOUNT, s.POSITIONTYPE,"
+          + " s.CREATEDBY, s.CREATEDDATE, s.LASTUPDATEDBY, s.LASTUPDATEDDATE";
 
-  private static final String TABLE = BASE_SCHEMA_NAME + "ACCOUNTSNAPSHOT";
-  private static final String ACCOUNT_TABLE = BASE_SCHEMA_NAME + "ACCOUNT";
+  private static final String TABLE = BASE_SCHEMA_NAME + "accountsnapshot";
+  private static final String ACCOUNT_TABLE = BASE_SCHEMA_NAME + "account";
 
   private static final String SELECT_BY_ACCOUNT_AND_DATE =
       SELECT_COLUMNS + " FROM " + TABLE + " s"
@@ -45,11 +46,12 @@ public class AccountSnapshotDao extends AbstractDao {
 
   private static final String INSERT =
       "INSERT INTO " + TABLE
-          + " (ACCOUNTID, SNAPSHOTDATE, SYMBOL, OPTIONSYMBOL, DESCRIPTION,"
-          + " QUANTITY, LASTPRICE, LASTPRICECHANGE, CURRENTVALUE,"
-          + " AVERAGECOSTBASIS, TOTALCOSTBASIS, TODAYGAINLOSS, TOTALGAINLOSS,"
-          + " PERCENTOFACCOUNT, CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE)"
-          + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+          + " (ACCOUNTID, SNAPSHOTDATE, SYMBOL, POSITIONSYMBOL, DESCRIPTION,"
+          + " QUANTITY, LASTPRICE, PRICECHANGE, CURRENTVALUE,"
+          + " AVGCOSTBASIS, TOTALCOSTBASIS, DAILYGAINLOSS, DAILYGAINLOSSPERCENT,"
+          + " TOTALGAINLOSS, TOTALGAINLOSSPERCENT, PERCENTOFACCOUNT, POSITIONTYPE,"
+          + " CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE)"
+          + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
   public void insertAccountSnapshots(List<AccountSnapshot> snapshots) {
     if (snapshots == null || snapshots.isEmpty()) {
@@ -137,23 +139,26 @@ public class AccountSnapshotDao extends AbstractDao {
     setLongInStatement(ps, 1, snapshot.getAccountId());
     setLocalDateInStatement(ps, 2, snapshot.getSnapshotDate());
     setStringInStatement(ps, 3, snapshot.getSymbol());
-    String optionSymbolStr = snapshot.getOptionSymbol() != null
+    String positionSymbol = snapshot.getOptionSymbol() != null
         ? snapshot.getOptionSymbol().getOptionSymbol()
         : snapshot.getSymbol();
-    setStringInStatement(ps, 4, optionSymbolStr);
+    setStringInStatement(ps, 4, positionSymbol);
     setStringInStatement(ps, 5, snapshot.getDescription());
     setBigDecimalInStatement(ps, 6, snapshot.getQuantity());
     setBigDecimalInStatement(ps, 7, snapshot.getLastPrice());
-    setBigDecimalInStatement(ps, 8, snapshot.getLastPriceChange());
+    setBigDecimalInStatement(ps, 8, snapshot.getPriceChange());
     setBigDecimalInStatement(ps, 9, snapshot.getCurrentValue());
-    setBigDecimalInStatement(ps, 10, snapshot.getAverageCostBasis());
+    setBigDecimalInStatement(ps, 10, snapshot.getAvgCostBasis());
     setBigDecimalInStatement(ps, 11, snapshot.getTotalCostBasis());
-    setBigDecimalInStatement(ps, 12, snapshot.getTodayGainLoss());
-    setBigDecimalInStatement(ps, 13, snapshot.getTotalGainLoss());
-    setBigDecimalInStatement(ps, 14, snapshot.getPercentOfAccount());
-    setIntInStatement(ps, 15, snapshot.getCreatedBy());
-    setTimestampInStatement(ps, 16, snapshot.getCreatedDate());
-    setIntInStatement(ps, 17, snapshot.getLastUpdatedBy());
-    setTimestampInStatement(ps, 18, snapshot.getLastUpdatedDate());
+    setBigDecimalInStatement(ps, 12, snapshot.getDailyGainLoss());
+    setBigDecimalInStatement(ps, 13, snapshot.getDailyGainLossPercent());
+    setBigDecimalInStatement(ps, 14, snapshot.getTotalGainLoss());
+    setBigDecimalInStatement(ps, 15, snapshot.getTotalGainLossPercent());
+    setBigDecimalInStatement(ps, 16, snapshot.getPercentOfAccount());
+    setStringInStatement(ps, 17, snapshot.getPositionType());
+    setIntInStatement(ps, 18, snapshot.getCreatedBy());
+    setTimestampInStatement(ps, 19, snapshot.getCreatedDate());
+    setIntInStatement(ps, 20, snapshot.getLastUpdatedBy());
+    setTimestampInStatement(ps, 21, snapshot.getLastUpdatedDate());
   }
 }

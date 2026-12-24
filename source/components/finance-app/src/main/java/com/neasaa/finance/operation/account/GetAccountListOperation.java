@@ -43,10 +43,12 @@ public class GetAccountListOperation
         List<AccountDetail> accountDetails = accounts.stream()
                 .map(a -> AccountDetail.builder()
                         .accountId(a.getAccountId())
-                        .accountNumber(a.getAccountNumber())
                         .accountName(a.getAccountName())
-                        .bankName(a.getBankName() != null ? a.getBankName().name() : null)
+                        .platformName(a.getPlatformName())
+                        .platformAccountId(a.getPlatformAccountId())
                         .accountType(a.getAccountType())
+                        .currentBalance(a.getCurrentBalance())
+                        .status(a.getStatus())
                         .build())
                 .toList();
 

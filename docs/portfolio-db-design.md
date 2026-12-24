@@ -12,6 +12,7 @@ Holds financial accounts belonging to an application user. A user can have multi
 |---|---|---|---|
 | `accountid` | `integer` | NOT NULL | PK, auto-generated via sequence |
 | `userid` | `integer` | NOT NULL | FK → `appuser.userid` |
+| `accountname` | `varchar(150)` | NOT NULL | User-friendly display name for the account, e.g. `Vijay - Individual - 1353` |
 | `platformname` | `varchar(100)` | NOT NULL | Institution name, e.g. `Bank Of America`, `Fidelity`, `Vanguard` |
 | `platformaccountid` | `varchar(100)` | NOT NULL | Account identifier assigned by the platform |
 | `accounttype` | `varchar(20)` | NOT NULL | See allowed values below |
@@ -33,7 +34,7 @@ Point-in-time snapshot of every position held in an account. One row per account
 | `accountid` | `integer` | NOT NULL | PK (part 1 of 3), FK → `account.accountid` |
 | `snapshotdate` | `date` | NOT NULL | PK (part 2 of 3), date snapshot was taken (EST, e.g. `2026-12-20`) |
 | `symbol` | `varchar(55)` | NOT NULL | Underlying ticker symbol; for options this is the underlying, not the contract |
-| `positionsymbol` | `varchar(255)` | NOT NULL | PK (part 3 of 3) — option contract symbol (e.g. `TSLA240119C200`) for options; same as `symbol` for equities/ETFs/etc. |
+| `optionsymbol` | `varchar(255)` | NOT NULL | PK (part 3 of 3) — option contract symbol (e.g. `TSLA240119C200`) for options; same as `symbol` for equities/ETFs/etc. |
 | `description` | `varchar(255)` | NULL | Human-readable position description |
 | `quantity` | `numeric(19,4)` | NOT NULL | Number of shares, units, or contracts held |
 | `lastprice` | `numeric(19,4)` | NOT NULL | Last traded price at time of snapshot |
@@ -85,7 +86,7 @@ This means:
 | `txndate` | `date` | NOT NULL | Trade date |
 | `settlementdate` | `date` | NULL | Settlement date (T+2 equities, T+1 options) |
 | `symbol` | `varchar(55)` | NOT NULL | Underlying ticker symbol. Use `CASH` for deposit and withdrawal transactions; use the stock symbol for dividend and interest transactions |
-| `positionsymbol` | `varchar(255)` | NULL | Full position identifier — option contract symbol for options (e.g. `AAPL240315C150`), same as `symbol` otherwise |
+| `optionsymbol` | `varchar(255)` | NULL | Full position identifier — option contract symbol for options (e.g. `AAPL240315C150`), same as `symbol` otherwise |
 | `description` | `varchar(255)` | NULL | Human-readable description of the transaction as provided by the platform |
 | `quantity` | `numeric(19,4)` | NULL | Shares, units, or contracts in this lot |
 | `price` | `numeric(19,4)` | NULL | Effective price per share/contract used for P&L |
@@ -157,7 +158,7 @@ You own shares and sell a call option against them. The CC SELL lot points to th
 
 **Lifecycle — CC sold, then assigned (shares called away at strike $200):**
 
-| acct | txnid | lotid | txntype | symbol | positionsymbol | qty | price | totalamount | coveredtxnid | coveredlotid | closingtxnid | closinglotid | costbasisper | gainloss | status |
+| acct | txnid | lotid | txntype | symbol | optionsymbol | qty | price | totalamount | coveredtxnid | coveredlotid | closingtxnid | closinglotid | costbasisper | gainloss | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | A | 1 | 1 | BUY | AAPL | AAPL | 100 | 150.00 | -15,000.00 | — | — | — | — | — | — | OPEN |
 | A | 2 | 1 | SELL | AAPL | AAPL240315C200 | 100 | 3.00 | +300.00 | 1 | 1 | — | — | — | — | OPEN |
@@ -198,13 +199,13 @@ You sell a put option backed by cash. If assigned, you are obligated to buy shar
 
 **Lifecycle — CSP sold, then assigned (buy shares at strike $150, premium $3.00/share):**
 
-| acct | txnid | lotid | txntype | positionsymbol | qty | price | totalamount | coveredtxnid | coveredlotid | costbasisper | status |
+| acct | txnid | lotid | txntype | optionsymbol | qty | price | totalamount | coveredtxnid | coveredlotid | costbasisper | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | A | 10 | 1 | SELL (CSP) | AAPL240315P150 | 100 | 3.00 | +300.00 | — | — | — | OPEN |
 
 *CSP assigned — 100 AAPL shares purchased at $150 strike:*
 
-| acct | txnid | lotid | txntype | positionsymbol | qty | price | totalamount | coveredtxnid | coveredlotid | closingtxnid | closinglotid | gainloss | status |
+| acct | txnid | lotid | txntype | optionsymbol | qty | price | totalamount | coveredtxnid | coveredlotid | closingtxnid | closinglotid | gainloss | status |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | A | 10 | 1 | SELL (CSP) | AAPL240315P150 | 100 | 3.00 | +300.00 | — | — | 11 | 2 | 0.00 | CLOSE |
 | A | 11 | 1 | BUY (assigned) | AAPL | 100 | 147.00 | -15,000.00 | 10 | 1 | — | — | — | OPEN |

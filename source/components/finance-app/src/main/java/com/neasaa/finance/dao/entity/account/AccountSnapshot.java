@@ -20,23 +20,25 @@ import lombok.Setter;
 public class AccountSnapshot extends BaseEntity {
 
   @Serial private static final long serialVersionUID = 1745893230092L;
-  
-  private long accountId; //Neasaa account id
-  private String accountNumber; // Bank account number
+
+  private long accountId;
+  private String accountNumber; // bank account number, populated from CSV, not persisted
   private LocalDate snapshotDate;
   private String symbol;
-  // For options, this is the full option symbol (e.g., AAPL261218C360). For stocks, this will be null.
-  private OptionSymbol optionSymbol;
+  private OptionSymbol optionSymbol; // option contract symbol for options; null for non-option position
   private String description;
   private BigDecimal quantity;
   private BigDecimal lastPrice;
-  private BigDecimal lastPriceChange;
+  private BigDecimal priceChange;
   private BigDecimal currentValue;
-  private BigDecimal averageCostBasis;
+  private BigDecimal avgCostBasis;
   private BigDecimal totalCostBasis;
-  private BigDecimal todayGainLoss;
+  private BigDecimal dailyGainLoss;
+  private BigDecimal dailyGainLossPercent;
   private BigDecimal totalGainLoss;
+  private BigDecimal totalGainLossPercent;
   private BigDecimal percentOfAccount;
+  private String positionType;
   private int createdBy;
   private Date createdDate;
   private int lastUpdatedBy;

@@ -12,11 +12,11 @@ import org.springframework.stereotype.Repository;
 public class AccountDao extends AbstractDao {
 
     private static final String SELECT_COLUMNS =
-            "SELECT ACCOUNTID, USERID, ACCOUNTNUMBER, ACCOUNTNAME, BANKNAME, ACCOUNTTYPE,"
-                    + " CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE";
+            "SELECT ACCOUNTID, USERID, ACCOUNTNAME, PLATFORMNAME, PLATFORMACCOUNTID, ACCOUNTTYPE,"
+                    + " CURRENTBALANCE, STATUS, CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE";
 
     private static final String SELECT_BY_USER =
-            SELECT_COLUMNS + " FROM " + BASE_SCHEMA_NAME + "ACCOUNT WHERE USERID = ? ORDER BY ACCOUNTNAME";
+            SELECT_COLUMNS + " FROM " + BASE_SCHEMA_NAME + "account WHERE USERID = ? AND STATUS = 'A' ORDER BY PLATFORMNAME";
 
     public List<Account> getAccountsByUserId(int userId) {
         try {

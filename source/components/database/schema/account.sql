@@ -3,6 +3,7 @@
 CREATE TABLE finance_schema.account (
     accountid integer NOT NULL,
     userid integer NOT NULL,
+    accountname character varying(150) NOT NULL,
     platformname character varying(100) NOT NULL,
     platformaccountid character varying(100) NOT NULL,
     accounttype character varying(20) NOT NULL,
@@ -24,6 +25,9 @@ COMMENT ON COLUMN finance_schema.account.accountid
 
 COMMENT ON COLUMN finance_schema.account.userid
     IS 'Reference to the application user who owns this account.';
+
+COMMENT ON COLUMN finance_schema.account.accountname
+    IS 'User-friendly display name for the account, e.g. Vijay - Individual - 1353.';
 
 COMMENT ON COLUMN finance_schema.account.platformname
     IS 'Financial institution or platform where the account is held, e.g. Bank Of America, Fidelity, Vanguard.';
