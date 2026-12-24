@@ -1,6 +1,6 @@
--- Table: finance_schema.tradingaccountsnapshot
+-- Table: finance_schema.accountsnapshot
 
-CREATE TABLE finance_schema.tradingaccountsnapshot (
+CREATE TABLE finance_schema.accountsnapshot (
     accountid integer NOT NULL,
     snapshotdate date NOT NULL,
     symbol character varying(55) NOT NULL,
@@ -24,93 +24,93 @@ CREATE TABLE finance_schema.tradingaccountsnapshot (
     lastupdateddate timestamp with time zone NOT NULL
 );
 
-ALTER TABLE finance_schema.tradingaccountsnapshot OWNER TO finance_master;
+ALTER TABLE finance_schema.accountsnapshot OWNER TO finance_master;
 
-COMMENT ON TABLE finance_schema.tradingaccountsnapshot
-    IS 'Daily snapshot of every position held in a trading account. One row per account × position × date.';
+COMMENT ON TABLE finance_schema.accountsnapshot
+    IS 'Point-in-time snapshot of every position held in an account. One row per account × position × snapshot date. Snapshots are retained weekly, monthly, and yearly.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.accountid
-    IS 'PK part 1 — reference to the trading account this snapshot belongs to.';
+COMMENT ON COLUMN finance_schema.accountsnapshot.accountid
+    IS 'PK part 1 — reference to the account this snapshot belongs to.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.snapshotdate
+COMMENT ON COLUMN finance_schema.accountsnapshot.snapshotdate
     IS 'PK part 2 — date the snapshot was taken (EST, e.g. 2026-12-20).';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.symbol
+COMMENT ON COLUMN finance_schema.accountsnapshot.symbol
     IS 'Underlying ticker symbol. For options this is the underlying, not the contract symbol.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.positionsymbol
+COMMENT ON COLUMN finance_schema.accountsnapshot.positionsymbol
     IS 'PK part 3 — full position identifier. Option contract symbol (e.g. TSLA240119C200) for options; same as symbol for equities, ETFs, and other non-option positions.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.description
+COMMENT ON COLUMN finance_schema.accountsnapshot.description
     IS 'Human-readable position description as provided by the platform.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.quantity
+COMMENT ON COLUMN finance_schema.accountsnapshot.quantity
     IS 'Number of shares, units, or contracts held at snapshot time.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.lastprice
+COMMENT ON COLUMN finance_schema.accountsnapshot.lastprice
     IS 'Last traded price at the time of the snapshot.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.pricechange
+COMMENT ON COLUMN finance_schema.accountsnapshot.pricechange
     IS 'Price change from the previous close. NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.currentvalue
+COMMENT ON COLUMN finance_schema.accountsnapshot.currentvalue
     IS 'Market value of the position at snapshot time (quantity × lastprice).';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.avgcostbasis
+COMMENT ON COLUMN finance_schema.accountsnapshot.avgcostbasis
     IS 'Average cost per share or unit. NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.totalcostbasis
+COMMENT ON COLUMN finance_schema.accountsnapshot.totalcostbasis
     IS 'Total cost of the position (quantity × avgcostbasis). NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.dailygainloss
+COMMENT ON COLUMN finance_schema.accountsnapshot.dailygainloss
     IS 'Dollar gain or loss for the day. NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.dailygainlosspercent
+COMMENT ON COLUMN finance_schema.accountsnapshot.dailygainlosspercent
     IS 'Day gain or loss as a percentage (e.g. -0.5500 = -0.55%). NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.totalgainloss
+COMMENT ON COLUMN finance_schema.accountsnapshot.totalgainloss
     IS 'Total unrealized gain or loss in dollars (currentvalue − totalcostbasis). NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.totalgainlosspercent
+COMMENT ON COLUMN finance_schema.accountsnapshot.totalgainlosspercent
     IS 'Total unrealized gain or loss as a percentage. NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.percentofaccount
+COMMENT ON COLUMN finance_schema.accountsnapshot.percentofaccount
     IS 'Position size as a percentage of total account value (e.g. 5.2500 = 5.25%). NULL when not available.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.positiontype
+COMMENT ON COLUMN finance_schema.accountsnapshot.positiontype
     IS 'Account position type indicating margin classification. Allowed values: CASH, MARGIN.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.createdby
+COMMENT ON COLUMN finance_schema.accountsnapshot.createdby
     IS 'User id of the user who created this record.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.createddate
+COMMENT ON COLUMN finance_schema.accountsnapshot.createddate
     IS 'Timestamp when this record was created.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.lastupdatedby
+COMMENT ON COLUMN finance_schema.accountsnapshot.lastupdatedby
     IS 'User id of the user who last updated this record.';
 
-COMMENT ON COLUMN finance_schema.tradingaccountsnapshot.lastupdateddate
+COMMENT ON COLUMN finance_schema.accountsnapshot.lastupdateddate
     IS 'Timestamp when this record was last updated.';
 
-ALTER TABLE ONLY finance_schema.tradingaccountsnapshot
-    ADD CONSTRAINT tradingaccountsnapshot_pkey PRIMARY KEY (accountid, snapshotdate, positionsymbol);
+ALTER TABLE ONLY finance_schema.accountsnapshot
+    ADD CONSTRAINT accountsnapshot_pkey PRIMARY KEY (accountid, snapshotdate, positionsymbol);
 
-ALTER TABLE ONLY finance_schema.tradingaccountsnapshot
-    ADD CONSTRAINT tradingaccountsnapshot_accountid_fkey FOREIGN KEY (accountid)
-        REFERENCES finance_schema.useraccount (accountid) MATCH SIMPLE
+ALTER TABLE ONLY finance_schema.accountsnapshot
+    ADD CONSTRAINT accountsnapshot_accountid_fkey FOREIGN KEY (accountid)
+        REFERENCES finance_schema.account (accountid) MATCH SIMPLE
         ON UPDATE RESTRICT
         ON DELETE RESTRICT;
 
-ALTER TABLE ONLY finance_schema.tradingaccountsnapshot
-    ADD CONSTRAINT tradingaccountsnapshot_createdby_fkey FOREIGN KEY (createdby)
+ALTER TABLE ONLY finance_schema.accountsnapshot
+    ADD CONSTRAINT accountsnapshot_createdby_fkey FOREIGN KEY (createdby)
         REFERENCES finance_schema.appuser (userid) MATCH SIMPLE
         ON UPDATE RESTRICT
         ON DELETE RESTRICT;
 
-ALTER TABLE ONLY finance_schema.tradingaccountsnapshot
-    ADD CONSTRAINT tradingaccountsnapshot_lastupdatedby_fkey FOREIGN KEY (lastupdatedby)
+ALTER TABLE ONLY finance_schema.accountsnapshot
+    ADD CONSTRAINT accountsnapshot_lastupdatedby_fkey FOREIGN KEY (lastupdatedby)
         REFERENCES finance_schema.appuser (userid) MATCH SIMPLE
         ON UPDATE RESTRICT
         ON DELETE RESTRICT;
 
-GRANT SELECT, INSERT, DELETE, UPDATE ON TABLE finance_schema.tradingaccountsnapshot TO finance_app_role;
+GRANT SELECT, INSERT, DELETE, UPDATE ON TABLE finance_schema.accountsnapshot TO finance_app_role;

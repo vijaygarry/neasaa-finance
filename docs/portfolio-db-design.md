@@ -4,7 +4,7 @@ Schema: `finance_schema`
 
 ---
 
-## Table: `useraccount`
+## Table: `account`
 
 Holds financial accounts belonging to an application user. A user can have multiple accounts across different platforms and account types.
 
@@ -24,13 +24,13 @@ Holds financial accounts belonging to an application user. A user can have multi
 
 ---
 
-## Table: `tradingaccountsnapshot`
+## Table: `accountsnapshot`
 
-Daily snapshot of every position held in a trading account. One row per account × position × date.
+Point-in-time snapshot of every position held in an account. One row per account × position × snapshot date. Snapshots are retained weekly, monthly, and yearly.
 
 | Column | Type | Nullable | Notes |
 |---|---|---|---|
-| `accountid` | `integer` | NOT NULL | PK (part 1 of 3), FK → `useraccount.accountid` |
+| `accountid` | `integer` | NOT NULL | PK (part 1 of 3), FK → `account.accountid` |
 | `snapshotdate` | `date` | NOT NULL | PK (part 2 of 3), date snapshot was taken (EST, e.g. `2026-12-20`) |
 | `symbol` | `varchar(55)` | NOT NULL | Underlying ticker symbol; for options this is the underlying, not the contract |
 | `positionsymbol` | `varchar(255)` | NOT NULL | PK (part 3 of 3) — option contract symbol (e.g. `TSLA240119C200`) for options; same as `symbol` for equities/ETFs/etc. |
@@ -62,7 +62,7 @@ Daily snapshot of every position held in a trading account. One row per account 
 
 ---
 
-## Table: `accounttransaction`
+## Table: `accountactivity`
 
 Stores every transaction for an account — buys, sells, dividends, transfers, withdrawals, etc. — at lot granularity.
 
@@ -78,7 +78,7 @@ This means:
 
 | Column | Type | Nullable | Notes |
 |---|---|---|---|
-| `accountid` | `integer` | NOT NULL | PK part 1, FK → `useraccount.accountid` |
+| `accountid` | `integer` | NOT NULL | PK part 1, FK → `account.accountid` |
 | `txnid` | `integer` | NOT NULL | PK part 2 — system-generated, globally unique across all accounts |
 | `lotid` | `integer` | NOT NULL | PK part 3 — lot sequence within the transaction (1-based). Most transactions have only `lotid = 1`; a sell that spans N buy lots gets N lot rows |
 | `txntype` | `varchar(50)` | NOT NULL | Transaction type. Allowed values: `BUY`, `SELL`, `DEPOSIT`, `WITHDRAWAL` |
