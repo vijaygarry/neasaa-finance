@@ -23,6 +23,8 @@ import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import AddIcon from '@mui/icons-material/Add';
 import UploadCsvDialog from '../components/UploadCsvDialog';
+import AccountSelector from '../components/AccountSelector';
+import { useAccount } from '../context/AccountContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -93,6 +95,7 @@ function AmountCell({ amount }: { amount: number }) {
 }
 
 export default function AccountTransactionsPage() {
+  const { selectedAccount } = useAccount();
   const [search, setSearch] = useState('');
   const [typeFilter, setTypeFilter] = useState<TxType | 'ALL'>('ALL');
   const [timelineFilter, setTimelineFilter] = useState<'ALL' | '30D' | '90D' | 'YTD' | '1Y'>('ALL');
@@ -163,7 +166,10 @@ export default function AccountTransactionsPage() {
 
   return (
     <Box sx={{ px: 4, pt: 1, pb: 4, maxWidth: 1300, mx: 'auto' }}>
-      <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 2 }}>Transaction History</Typography>
+      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>Transaction History</Typography>
+      <Box sx={{ mb: 3 }}>
+        <AccountSelector />
+      </Box>
 
       <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mb: 4 }}>
         {[
@@ -261,7 +267,7 @@ export default function AccountTransactionsPage() {
           count={filtered.length}
           rowsPerPage={rowsPerPage}
           page={page}
-          onPageChange={(e, newPage) => setPage(newPage)}
+          onPageChange={(_, newPage) => setPage(newPage)}
           onRowsPerPageChange={(e) => {
             setRowsPerPage(parseInt(e.target.value, 10));
             setPage(0);
@@ -273,6 +279,7 @@ export default function AccountTransactionsPage() {
         open={uploadOpen}
         onClose={() => setUploadOpen(false)}
         type="TRANSACTIONS"
+        accountId={selectedAccount?.accountId ?? 0}
       />
     </Box>
   );
