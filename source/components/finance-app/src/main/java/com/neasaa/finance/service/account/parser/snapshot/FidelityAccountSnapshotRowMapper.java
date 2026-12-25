@@ -98,19 +98,23 @@ public class FidelityAccountSnapshotRowMapper extends CSVRowMapper<AccountSnapsh
         .description(description)
         .quantity(currentValue)
         .lastPrice(BigDecimal.ONE)
-        .lastPriceChange(BigDecimal.ZERO)
+        .priceChange(BigDecimal.ZERO)
         .currentValue(currentValue)
-        .todayGainLoss(BigDecimal.ZERO)
+        .dailyGainLoss(BigDecimal.ZERO)
+        .dailyGainLossPercent(BigDecimal.ZERO)
         .totalGainLoss(BigDecimal.ZERO)
+        .totalGainLossPercent(BigDecimal.ZERO)
         .percentOfAccount(parseFidelityDecimalValue(csvRecord, COL_PERCENT_OF_ACCOUNT))
         .totalCostBasis(currentValue)
-        .averageCostBasis(BigDecimal.ONE)
+        .avgCostBasis(BigDecimal.ONE)
+        .positionType(getCSVColumnValue(csvRecord, COL_TYPE))
         .createdBy(auditInfo.getCreatedBy())
         .createdDate(auditInfo.getCreatedDate())
         .lastUpdatedBy(auditInfo.getLastUpdatedBy())
         .lastUpdatedDate(auditInfo.getLastUpdatedDate())
         .build();
     }
+
     BigDecimal quantity = parseBigDecimal(getCSVColumnValue(csvRecord, COL_QUANTITY));
     BigDecimal totalCostBasis = parseFidelityDecimalValue(csvRecord, COL_COST_BASIS_TOTAL);
     if (quantity != null && quantity.signum() < 0 && totalCostBasis != null && totalCostBasis.signum() > 0) {
@@ -125,13 +129,16 @@ public class FidelityAccountSnapshotRowMapper extends CSVRowMapper<AccountSnapsh
         .description(description)
         .quantity(quantity)
         .lastPrice(parseFidelityDecimalValue(csvRecord, COL_LAST_PRICE))
-        .lastPriceChange(parseFidelityDecimalValue(csvRecord, COL_LAST_PRICE_CHANGE))
+        .priceChange(parseFidelityDecimalValue(csvRecord, COL_LAST_PRICE_CHANGE))
         .currentValue(parseFidelityDecimalValue(csvRecord, COL_CURRENT_VALUE))
-        .todayGainLoss(parseFidelityDecimalValue(csvRecord, COL_TODAY_GAIN_LOSS))
-        .totalGainLoss(parseFidelityDecimalValue(csvRecord, COL_TOTAL_GAIN_LOSS))
-        .percentOfAccount(parseFidelityDecimalValue(csvRecord, COL_PERCENT_OF_ACCOUNT))
+        .avgCostBasis(parseFidelityDecimalValue(csvRecord, COL_AVERAGE_COST_BASIS))
         .totalCostBasis(totalCostBasis)
-        .averageCostBasis(parseFidelityDecimalValue(csvRecord, COL_AVERAGE_COST_BASIS))
+        .dailyGainLoss(parseFidelityDecimalValue(csvRecord, COL_TODAY_GAIN_LOSS))
+        .dailyGainLossPercent(parseFidelityDecimalValue(csvRecord, COL_TODAY_GAIN_LOSS_PCT))
+        .totalGainLoss(parseFidelityDecimalValue(csvRecord, COL_TOTAL_GAIN_LOSS))
+        .totalGainLossPercent(parseFidelityDecimalValue(csvRecord, COL_TOTAL_GAIN_LOSS_PCT))
+        .percentOfAccount(parseFidelityDecimalValue(csvRecord, COL_PERCENT_OF_ACCOUNT))
+        .positionType(getCSVColumnValue(csvRecord, COL_TYPE))        
         .createdBy(auditInfo.getCreatedBy())
         .createdDate(auditInfo.getCreatedDate())
         .lastUpdatedBy(auditInfo.getLastUpdatedBy())
@@ -208,18 +215,26 @@ public class FidelityAccountSnapshotRowMapper extends CSVRowMapper<AccountSnapsh
 	}
 
   private static class FidelityRecordFilter implements RecordFilter {
+    private List<String> ignoreLineStartString = List.of(
+        "The data and information in this spreadsheet is provided",
+        "Date downloaded ",
+        "Brokerage services are provided by Fidelity Brokerage Services",
+        "Pending Activity,",
+        ", , , , , , , , , , , , ,"
+    );
 
     @Override
     public boolean includeInResult(String rowLineContent) {
-      if (rowLineContent == null || rowLineContent.isBlank()) {
-        return false;
-      }
+      if(rowLineContent == null || rowLineContent.trim().isEmpty()) {
+				return false;
+			}
       String lower = rowLineContent.toLowerCase();
-      return !lower.contains("date downloaded")
-          && !lower.contains("the data and information in this spreadsheet")
-          && !lower.contains("brokerage services are provided by fidelity")
-          // TODO: Currently ignoring the pending activity. Need to support this gradually.
-          && !lower.contains("pending activity");
+      for (String s : ignoreLineStartString) {
+				if(lower.indexOf(s.toLowerCase()) != -1) {
+					return false;
+				}
+			}
+      return true;
     }
   }
 }

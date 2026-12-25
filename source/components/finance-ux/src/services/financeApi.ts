@@ -25,7 +25,7 @@ export interface AccountDto {
   accountId: number;
   accountName: string;
   accountNumber: string;
-  bankName: string;
+  platformName: string;
   accountType: string | null;
   currentBalance: number | null;
 }
@@ -79,21 +79,28 @@ export interface AccountSnapshotItemDto {
   averageCostBasis: number | null;
   totalCostBasis: number | null;
   todayGainLoss: number | null;
+  dailyGainLossPercent: number | null;
   totalGainLoss: number | null;
+  totalGainLossPercent: number | null;
   percentOfAccount: number | null;
+}
+
+export interface AccountSnapshotResponseDto {
+  snapshotDate: string | null;
+  positions: AccountSnapshotItemDto[];
 }
 
 export const getAccountSnapshot = async (
   accountId: number,
   selectedDate: string | null
-): Promise<AccountSnapshotItemDto[]> => {
+): Promise<AccountSnapshotResponseDto> => {
   const params: Record<string, string> = { accountId: String(accountId) };
   if (selectedDate) params.selectedDate = selectedDate;
-  const { data } = await apiClient.get<ApiResponse<{ positions: AccountSnapshotItemDto[] }>>(
+  const { data } = await apiClient.get<ApiResponse<AccountSnapshotResponseDto>>(
     '/api/account/snapshot',
     { params }
   );
-  return data.positions ?? [];
+  return { snapshotDate: data.snapshotDate ?? null, positions: data.positions ?? [] };
 };
 
 export const getAccountList = async (): Promise<AccountDto[]> => {
@@ -106,28 +113,32 @@ export const getAccountList = async (): Promise<AccountDto[]> => {
 export const saveAccount = async (
   accountName: string,
   accountNumber: string,
-  bankName: string
+  platformName: string
 ): Promise<{ accountId: number }> => {
   const { data } = await apiClient.post<ApiResponse<{ accountId: number }>>(
     '/api/accounts/save',
-    { accountName, accountNumber, bankName }
+    { accountName, accountNumber, platformName }
   );
   return { accountId: data.accountId };
 };
 
 export const importAccountCsv = async (
-  file: File,
+  accountId: number,
+  accountCsvFile: File,
   csvType: 'POSITIONS' | 'TRANSACTIONS'
-): Promise<{ rowsImported: number; accountNumber: string }> => {
+): Promise<{ recordsProcessed: number }> => {
   const form = new FormData();
-  form.append('file', file);
-  form.append('csvType', csvType);
-  const { data } = await apiClient.post<ApiResponse<{ rowsImported: number; accountNumber: string }>>(
-    '/api/accounts/import',
+  form.append('accountId', String(accountId));
+  form.append('accountCsvFile', accountCsvFile);
+  const endpoint = csvType === 'POSITIONS'
+    ? '/api/account/uploadsnapshot'
+    : '/api/account/uploadtransactions';
+  const { data } = await apiClient.post<ApiResponse<{ recordsProcessed: number }>>(
+    endpoint,
     form,
     { headers: { 'Content-Type': 'multipart/form-data' } }
   );
-  return { rowsImported: data.rowsImported, accountNumber: data.accountNumber };
+  return { recordsProcessed: data.recordsProcessed };
 };
 
 export const getAccountPositions = async (accountNumber: string): Promise<PositionDto[]> => {

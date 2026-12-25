@@ -8,8 +8,6 @@ import {
   TableContainer,
   TableHead,
   TableRow,
-  Chip,
-  Divider,
   Button,
   CircularProgress,
   Alert,
@@ -17,6 +15,7 @@ import {
 import AddIcon from '@mui/icons-material/Add';
 import { useState, useEffect } from 'react';
 import UploadCsvDialog from '../components/UploadCsvDialog';
+import AccountSelector from '../components/AccountSelector';
 import { useAccount } from '../context/AccountContext';
 import { getAccountSnapshot, AccountSnapshotItemDto } from '../services/financeApi';
 
@@ -33,7 +32,9 @@ interface Position {
   pricePaid: number;
   currentValue: number;
   todayGainLoss: number;
+  dailyGainLossPercent: number;
   totalGainLoss: number;
+  totalGainLossPercent: number;
   percentOfAccount: number;
 }
 
@@ -49,23 +50,15 @@ function toPosition(item: AccountSnapshotItemDto): Position {
     pricePaid: item.totalCostBasis ?? 0,
     currentValue: item.currentValue ?? 0,
     todayGainLoss: item.todayGainLoss ?? 0,
+    dailyGainLossPercent: item.dailyGainLossPercent ?? 0,
     totalGainLoss: item.totalGainLoss ?? 0,
+    totalGainLossPercent: item.totalGainLossPercent ?? 0,
     percentOfAccount: item.percentOfAccount ?? 0,
   };
 }
 
 // ─── Derived helpers ──────────────────────────────────────────────────────────
 
-function todayGainPct(p: Position) {
-  const prevValue = p.currentValue - p.todayGainLoss;
-  if (prevValue === 0) return 0;
-  return (p.todayGainLoss / prevValue) * 100;
-}
-
-function totalGainPct(p: Position) {
-  if (p.pricePaid === 0) return 0;
-  return (p.totalGainLoss / p.pricePaid) * 100;
-}
 
 function fmt(n: number, decimals = 2) {
   return n.toLocaleString('en-US', {
@@ -102,29 +95,12 @@ function SignedPctCell({ value }: { value: number }) {
   );
 }
 
-// function GainLossCell({ value, pct }: { value: number; pct: number }) {
-//   const pos = value >= 0;
-//   const color = pos ? 'success.main' : 'error.main';
-//   const sign = pos ? '+' : '−';
-//   return (
-//     <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
-//       <Box>
-//         <Typography variant="body2" sx={{ color, fontWeight: 600, lineHeight: 1.2 }}>
-//           {sign}{fmtCurrency(value)}
-//         </Typography>
-//         <Typography variant="caption" sx={{ color, lineHeight: 1.2 }}>
-//           {sign}{fmt(Math.abs(pct))}%
-//         </Typography>
-//       </Box>
-//     </TableCell>
-//   );
-// }
-
 // ─── Page ────────────────────────────────────────────────────────────────────
 
 export default function AccountPositionPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [selectedDate] = useState<string | null>(null);
+  const [snapshotDate, setSnapshotDate] = useState<string | null>(null);
   const [snapshotItems, setSnapshotItems] = useState<AccountSnapshotItemDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -134,9 +110,13 @@ export default function AccountPositionPage() {
     if (!selectedAccount) return;
     setLoading(true);
     setError(null);
+    setSnapshotDate(null);
     setSnapshotItems([]);
     getAccountSnapshot(selectedAccount.accountId, selectedDate)
-      .then(setSnapshotItems)
+      .then(({ snapshotDate: date, positions }) => {
+        setSnapshotDate(date);
+        setSnapshotItems(positions);
+      })
       .catch(() => setError('Failed to load account snapshot.'))
       .finally(() => setLoading(false));
   }, [selectedAccount, selectedDate]);
@@ -149,114 +129,70 @@ export default function AccountPositionPage() {
   const stockTodayGainLoss = positions.reduce((sum, p) => sum + p.todayGainLoss, 0);
   const stockTotalGainLoss = positions.reduce((sum, p) => sum + p.totalGainLoss, 0);
 
-  const cashValue = balance != null ? balance - stockMarketValue : 0;
-  const cashPosition: Position = {
-    symbol: 'CASH',
-    optionSymbol: null,
-    name: 'Cash and Sweep Vehicle',
-    quantity: cashValue,
-    lastPrice: 1.00,
-    lastPriceChange: 0,
-    avgCostBasis: 1.00,
-    pricePaid: cashValue,
-    currentValue: cashValue,
-    todayGainLoss: 0,
-    totalGainLoss: 0,
-    percentOfAccount: 0,
-  };
-
-  const allPositions = balance != null ? [...positions, cashPosition] : positions;
+  const allPositions = positions;
 
   const totalMarketValue = balance ?? stockMarketValue;
-  const totalCost = stockCost + (balance != null ? cashValue : 0);
+  const totalCost = stockCost;
   const totalGainLoss = stockTotalGainLoss;
   const totalGainLossPct = stockCost > 0 ? (totalGainLoss / stockCost) * 100 : 0;
   const prevStockMarketValue = stockMarketValue - stockTodayGainLoss;
   const totalTodayGainPct = prevStockMarketValue !== 0 ? (stockTodayGainLoss / prevStockMarketValue) * 100 : 0;
 
   return (
-    <Box sx={{ px: 4, pt: 1, pb: 4, maxWidth: 1760, mx: 'auto' }}>
+    <Box sx={{ px: 2, pt: 1, pb: 4 }}>
 
-      {/* ── Account Info Cards ── */}
-      <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mb: 4 }}>
-        <Paper variant="outlined" sx={{ px: 3, py: 2, borderRadius: 2, minWidth: 200 }}>
-          <Typography variant="body2" color="text.secondary">Account Number</Typography>
-          <Typography variant="h6" sx={{ fontWeight: 'bold', letterSpacing: 1 }}>
-            {selectedAccount?.accountNumber ?? '—'}
-          </Typography>
-        </Paper>
+      {/* Row 1: Page heading */}
+      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>Positions</Typography>
 
-        <Paper variant="outlined" sx={{ px: 3, py: 2, borderRadius: 2, minWidth: 200 }}>
-          <Typography variant="body2" color="text.secondary">Account Balance</Typography>
-          <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-            {balance != null ? `$${fmt(balance)}` : '—'}
-          </Typography>
-        </Paper>
-
-        <Paper variant="outlined" sx={{ px: 3, py: 2, borderRadius: 2, minWidth: 200 }}>
-          <Typography variant="body2" color="text.secondary">Portfolio Market Value</Typography>
-          <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-            ${fmt(totalMarketValue)}
-          </Typography>
-        </Paper>
-
-        <Paper
-          variant="outlined"
-          sx={{
-            px: 3, py: 2, borderRadius: 2, minWidth: 200,
-            borderColor: totalGainLoss >= 0 ? 'success.main' : 'error.main',
-          }}
-        >
-          <Typography variant="body2" color="text.secondary">Total Gain / Loss</Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-            <Typography
-              variant="h6"
-              sx={{ fontWeight: 'bold', color: totalGainLoss >= 0 ? 'success.main' : 'error.main' }}
-            >
-              {totalGainLoss >= 0 ? '+' : '−'}${fmt(Math.abs(totalGainLoss))}
-              &nbsp;
-              <Typography component="span" variant="body2" sx={{ color: 'inherit' }}>
-                ({totalGainLoss >= 0 ? '+' : '−'}{fmt(Math.abs(totalGainLossPct))}%)
-              </Typography>
-            </Typography>
-          </Box>
-        </Paper>
+      {/* Row 2: Account selector */}
+      <Box sx={{ mb: 2 }}>
+        <AccountSelector />
       </Box>
 
-      <Divider sx={{ mb: 3 }} />
-
-      {/* ── Positions Table ── */}
-      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
-        <Typography variant="h6" sx={{ fontWeight: 600 }}>
-          Account Positions
-        </Typography>
-        <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
-          <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => setUploadOpen(true)}>
-            Add Positions
-          </Button>
-          <Chip label={`${positions.length} positions`} size="small" variant="outlined" />
-        </Box>
+      {/* Row 3: Result info + Upload button */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 2 }}>
+        {selectedAccount && (
+          <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 2, flexWrap: 'wrap' }}>
+            <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+              <Typography variant="body2" color="text.secondary">Account</Typography>
+              <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                {selectedAccount.accountName} ({selectedAccount.platformName})
+              </Typography>
+            </Box>
+            {snapshotDate && (
+              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+                <Typography variant="body2" color="text.secondary">Date</Typography>
+                <Typography variant="body2" sx={{ fontWeight: 700 }}>
+                  {new Date(snapshotDate + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
+                </Typography>
+              </Box>
+            )}
+          </Box>
+        )}
+        <Button variant="contained" size="small" startIcon={<AddIcon />} onClick={() => setUploadOpen(true)}>
+          Upload Snapshot
+        </Button>
       </Box>
 
       {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
       <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-        <Table size="small" id="account-positions-table">
+        <Table size="small" id="account-positions-table" sx={{ '& td, & th': { px: 1 } }}>
           <TableHead>
-            <TableRow sx={{ '& th': { fontWeight: 700, whiteSpace: 'nowrap', bgcolor: 'action.hover' } }}>
-              <TableCell sx={{ minWidth: 180 }}>Symbol</TableCell>
+            <TableRow sx={{ '& th': { fontWeight: 700, whiteSpace: 'nowrap', bgcolor: 'action.hover', px: 1 } }}>
+              <TableCell sx={{ minWidth: 130 }}>Symbol</TableCell>
               <TableCell align="right">Last Price</TableCell>
-              <TableCell align="right">Last Price Change</TableCell>
-              <TableCell align="right">Today's Gain $</TableCell>
-              <TableCell align="right">Today's Gain %</TableCell>
+              <TableCell align="right">Price Chg</TableCell>
+              <TableCell align="right">Day Gain $</TableCell>
+              <TableCell align="right">Day Gain %</TableCell>
               <TableCell align="right">Total Gain $</TableCell>
               <TableCell align="right">Total Gain %</TableCell>
               <TableCell align="right">Qty</TableCell>
-              <TableCell align="right">Avg. Cost Basis</TableCell>
-              <TableCell align="right">Total Cost Basis</TableCell>
-              <TableCell align="right">Market Value</TableCell>
-              <TableCell align="right">% of Account</TableCell>
+              <TableCell align="right">Avg Cost</TableCell>
+              <TableCell align="right">Cost Basis</TableCell>
+              <TableCell align="right">Mkt Value</TableCell>
+              <TableCell align="right">% Acct</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
@@ -273,9 +209,9 @@ export default function AccountPositionPage() {
                 </TableCell>
                 <SignedDollarCell value={p.lastPriceChange} />
                 <SignedDollarCell value={p.todayGainLoss} />
-                <SignedPctCell value={todayGainPct(p)} />
+                <SignedPctCell value={p.dailyGainLossPercent} />
                 <SignedDollarCell value={p.totalGainLoss} />
-                <SignedPctCell value={totalGainPct(p)} />
+                <SignedPctCell value={p.totalGainLossPercent} />
                 <TableCell align="right">
                   <Typography variant="body2">{fmt(p.quantity)}</Typography>
                 </TableCell>
@@ -323,6 +259,7 @@ export default function AccountPositionPage() {
         open={uploadOpen}
         onClose={() => setUploadOpen(false)}
         type="POSITIONS"
+        accountId={selectedAccount?.accountId ?? 0}
       />
     </Box>
   );

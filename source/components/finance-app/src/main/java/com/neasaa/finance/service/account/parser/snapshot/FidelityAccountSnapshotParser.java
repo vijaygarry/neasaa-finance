@@ -12,7 +12,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import lombok.extern.log4j.Log4j2;
 
+@Log4j2
 public class FidelityAccountSnapshotParser implements AccountSnapshotParser {
 
   private static final Pattern DATE_LINE_PATTERN =
@@ -46,6 +48,7 @@ public class FidelityAccountSnapshotParser implements AccountSnapshotParser {
         }
       }
     }
-    throw new IOException("Snapshot date line not found in file: " + filePath);
+    log.error("Failed to get the snapshot date from file: {} looking for regex {}", filePath, DATE_LINE_PATTERN);
+    throw new IOException("Failed to parse the snapshot file");
   }
 }

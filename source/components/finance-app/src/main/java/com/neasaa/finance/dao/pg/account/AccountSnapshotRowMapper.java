@@ -12,7 +12,7 @@ public class AccountSnapshotRowMapper implements RowMapper<AccountSnapshot> {
   @Override
   public AccountSnapshot mapRow(ResultSet aRs, int aRowNum) throws SQLException {
     String symbol = aRs.getString("SYMBOL");
-    String rawPositionSymbol = aRs.getString("POSITIONSYMBOL");
+    String rawPositionSymbol = aRs.getString("OPTIONSYMBOL");
 
     OptionSymbol parsedOptionSymbol = null;
     if (rawPositionSymbol != null && !rawPositionSymbol.equals(symbol)) {

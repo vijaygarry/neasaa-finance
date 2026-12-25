@@ -49,8 +49,9 @@ ext.libraries = [
 	// jackson-datatype-jdk8: "com.fasterxml.jackson.datatype:jackson-datatype-jdk8:${jacksonVersion}@jar",
 	jacksonDatabind: "com.fasterxml.jackson.core:jackson-databind:${jacksonVersion}@jar",
 	// jakarta.annotation-api: "jakarta.annotation:jakarta.annotation-api:${jacksonVersion}@jar",
+	
+	jacksonDatatypeJsr310: "com.fasterxml.jackson.datatype:jackson-datatype-jsr310:${jacksonVersion}@jar",
 
-// com.fasterxml.jackson.datatype/jackson-datatype-jsr310/2.18.3/cc57924cccf42fc852081c36215272f84ffcd991/jackson-datatype-jsr310-2.18.3.jar
 // com.fasterxml.jackson.module/jackson-module-parameter-names/2.18.3/fa63ae5eb3956b1a6d7a7ead2b513af89dea22e7/jackson-module-parameter-names-2.18.3.jar
 // com.fasterxml.jackson.core/jackson-annotations/2.18.3/7fa21cf7da4598f8240e4ebd9779249622af1acd/jackson-annotations-2.18.3.jar
 // com.fasterxml.jackson.core/jackson-core/2.18.3/78f80c259268200e588aa204dd97ecf09b76916e/jackson-core-2.18.3.jar
@@ -190,6 +191,7 @@ libraries << [
 		libraries.jacksonCore,
 		libraries.jacksonAnnotations,
 		libraries.jacksonDatabind,
+		libraries.jacksonDatatypeJsr310,
 	],
 	jdbcLibs: [
 		libraries.postgresqlDriver,

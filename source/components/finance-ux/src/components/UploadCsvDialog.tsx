@@ -17,14 +17,15 @@ interface UploadCsvDialogProps {
   open: boolean;
   onClose: () => void;
   type: 'POSITIONS' | 'TRANSACTIONS';
+  accountId: number;
 }
 
-export default function UploadCsvDialog({ open, onClose, type }: UploadCsvDialogProps) {
+export default function UploadCsvDialog({ open, onClose, type, accountId }: UploadCsvDialogProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [dragging, setDragging] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [importResult, setImportResult] = useState<{ rows: number; account: string } | null>(null);
+  const [importResult, setImportResult] = useState<{ recordsProcessed: number } | null>(null);
   const [importError, setImportError] = useState('');
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -45,10 +46,10 @@ export default function UploadCsvDialog({ open, onClose, type }: UploadCsvDialog
     setImportError('');
     setImportResult(null);
     try {
-      const result = await importAccountCsv(selectedFile, type);
-      setImportResult({ rows: result.rowsImported, account: result.accountNumber });
-    } catch {
-      setImportError('Import failed. Please ensure the file is a valid Fidelity CSV export.');
+      const result = await importAccountCsv(accountId, selectedFile, type);
+      setImportResult({ recordsProcessed: result.recordsProcessed });
+    } catch (err) {
+      setImportError(err instanceof Error ? err.message : 'Import failed. Please ensure the file is a valid CSV export.');
     } finally {
       setImporting(false);
     }
@@ -107,7 +108,7 @@ export default function UploadCsvDialog({ open, onClose, type }: UploadCsvDialog
 
         {importResult && (
           <Alert severity="success" sx={{ mb: 2 }}>
-            ✓ Imported {importResult.rows} rows for account {importResult.account}.
+            ✓ Imported {importResult.recordsProcessed} records successfully.
           </Alert>
         )}
         {importError && (

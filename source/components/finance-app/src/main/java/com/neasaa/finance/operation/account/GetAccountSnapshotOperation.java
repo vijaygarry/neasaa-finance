@@ -24,8 +24,6 @@ import org.springframework.stereotype.Component;
 public class GetAccountSnapshotOperation
         extends AbstractOperation<GetAccountSnapshotRequest, GetAccountSnapshotResponse> {
 
-    // private static final Set<String> CASH_SYMBOLS = Set.of("CASH");
-
     @Autowired
     private AccountSnapshotDao accountSnapshotDao;
 
@@ -70,17 +68,22 @@ public class GetAccountSnapshotOperation
                     .description(s.getDescription())
                     .quantity(s.getQuantity())
                     .lastPrice(s.getLastPrice())
-                    .lastPriceChange(s.getLastPriceChange())
+                    .lastPriceChange(s.getPriceChange())
                     .currentValue(s.getCurrentValue())
-                    .averageCostBasis(s.getAverageCostBasis())
+                    .averageCostBasis(s.getAvgCostBasis())
                     .totalCostBasis(s.getTotalCostBasis())
-                    .todayGainLoss(s.getTodayGainLoss())
+                    .todayGainLoss(s.getDailyGainLoss())
+                    .dailyGainLossPercent(s.getDailyGainLossPercent())
                     .totalGainLoss(s.getTotalGainLoss())
+                    .totalGainLossPercent(s.getTotalGainLossPercent())
                     .percentOfAccount(s.getPercentOfAccount())
+                    .positionType(s.getPositionType())
+                    .lastUpdatedDate(s.getLastUpdatedDate())
                     .build());
         }
 
         GetAccountSnapshotResponse response = new GetAccountSnapshotResponse();
+        response.setSnapshotDate(selectedDate);
         response.setPositions(positions);
         return response;
     }

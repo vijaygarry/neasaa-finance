@@ -4,11 +4,14 @@ import com.neasaa.base.app.operation.model.EmptyOperationRequest;
 import com.neasaa.finance.operation.account.GetAccountListOperation;
 import com.neasaa.finance.operation.account.GetAccountSnapshotOperation;
 import com.neasaa.finance.operation.account.UploadAccountSnapshotOperation;
+import com.neasaa.finance.operation.account.UploadAccountTransactionsOperation;
 import com.neasaa.finance.operation.account.model.GetAccountListResponse;
 import com.neasaa.finance.operation.account.model.GetAccountSnapshotRequest;
 import com.neasaa.finance.operation.account.model.GetAccountSnapshotResponse;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotRequest;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotResponse;
+import com.neasaa.finance.operation.account.model.UploadAccountTransactionsRequest;
+import com.neasaa.finance.operation.account.model.UploadAccountTransactionsResponse;
 import com.neasaa.finance.webutils.WebRequestHandler;
 import java.io.File;
 import java.nio.file.Files;
@@ -46,17 +49,36 @@ public class AccountController {
     @PostMapping(value = "/uploadsnapshot", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public ResponseEntity<UploadAccountSnapshotResponse> uploadSnapshot(
             @RequestParam("accountId") long accountId,
-            @RequestParam("snapshotCSVFile") MultipartFile snapshotCSVFile) throws Exception {
+            @RequestParam("accountCsvFile") MultipartFile accountCsvFile) throws Exception {
 
         File tempFile = File.createTempFile("snapshot-", ".csv");
         try {
-            snapshotCSVFile.transferTo(tempFile);
+            accountCsvFile.transferTo(tempFile);
 
             UploadAccountSnapshotRequest request = new UploadAccountSnapshotRequest();
             request.setAccountId(accountId);
             request.setSnapshotCSVFilePath(tempFile.getAbsolutePath());
 
             return WebRequestHandler.processRequest(UploadAccountSnapshotOperation.class, request);
+        } finally {
+            Files.deleteIfExists(tempFile.toPath());
+        }
+    }
+
+    @PostMapping(value = "/uploadtransactions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<UploadAccountTransactionsResponse> uploadTransactions(
+            @RequestParam("accountId") long accountId,
+            @RequestParam("accountCsvFile") MultipartFile accountCsvFile) throws Exception {
+
+        File tempFile = File.createTempFile("transactions-", ".csv");
+        try {
+            accountCsvFile.transferTo(tempFile);
+
+            UploadAccountTransactionsRequest request = new UploadAccountTransactionsRequest();
+            request.setAccountId(accountId);
+            request.setTransactionsCSVFilePath(tempFile.getAbsolutePath());
+
+            return WebRequestHandler.processRequest(UploadAccountTransactionsOperation.class, request);
         } finally {
             Files.deleteIfExists(tempFile.toPath());
         }

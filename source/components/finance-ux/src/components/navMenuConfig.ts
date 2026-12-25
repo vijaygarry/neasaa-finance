@@ -11,7 +11,10 @@ export const navItems: NavItem[] = [
     { label: 'Covered Call Strategy', path: '/covered-call-strategy' },
     { label: 'Cash Secured Put Strategy', path: '/cash-secured-put-strategy' },
   ]},
-  // { label: 'Accounts', path: '/accounts' },
+  { label: 'Accounts', paths: [
+    { label: 'Positions', path: '/accounts/positions' },
+    { label: 'Transaction History', path: '/accounts/transactions' },
+  ]},
   { label: 'Calculators', paths: [
     { label: 'Loan Calculator', path: '/calculators/loan' },
     { label: 'Advanced Loan Calculator', path: '/calculators/advanced-loan' },

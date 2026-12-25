@@ -1,11 +1,10 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import MainLayout from './layouts/MainLayout';
 import HomePage from './pages/HomePage';
 import StockDetailsPage from './pages/StockDetailsPage';
 import OptionsPage from './pages/OptionsPage';
 import CoveredCallStrategyPage from './pages/CoveredCallStrategyPage';
 import CashSecuredPutStrategyPage from './pages/CashSecuredPutStrategyPage';
-import AccountsImportPage from './pages/AccountsImportPage';
 import AccountPositionPage from './pages/AccountPositionPage';
 import AccountTransactionsPage from './pages/AccountTransactionsPage';
 import LoanCalculatorPage from './pages/LoanCalculatorPage';
@@ -25,8 +24,8 @@ function App() {
             <Route path="/options" element={<OptionsPage />} />
             <Route path="/covered-call-strategy" element={<CoveredCallStrategyPage />} />
             <Route path="/cash-secured-put-strategy" element={<CashSecuredPutStrategyPage />} />
-            <Route path="/accounts" element={<AccountsImportPage />} />
-            <Route path="/accounts/position" element={<AccountPositionPage />} />
+            <Route path="/accounts" element={<Navigate to="/accounts/positions" replace />} />
+            <Route path="/accounts/positions" element={<AccountPositionPage />} />
             <Route path="/accounts/transactions" element={<AccountTransactionsPage />} />
             <Route path="/calculators/loan" element={<LoanCalculatorPage />} />
             <Route path="/calculators/mortgage" element={<MortgageCalculatorPage />} />
