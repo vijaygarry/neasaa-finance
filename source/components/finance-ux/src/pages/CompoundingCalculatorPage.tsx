@@ -1,4 +1,6 @@
 import { useState, Fragment, useEffect, useRef } from 'react';
+import PageContainer from '../components/PageContainer';
+import PageHeader from '../components/PageHeader';
 import {
   Box,
   Typography,
@@ -701,15 +703,15 @@ export default function CompoundingCalculatorPage() {
   const anyResult = ot_result || mo_result || su_result;
 
   return (
-    <Box sx={{ p: 4 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
-        <Typography variant="h4">Compounding Calculator</Typography>
-        {(anyResult || hasCmpResults) && (
+    <PageContainer>
+      <PageHeader
+        title="Compounding Calculator"
+        actions={(anyResult || hasCmpResults) ? (
           <Button variant="outlined" onClick={() => setPrintPending(true)} sx={{ '@media print': { display: 'none' } }}>
             Save as PDF
           </Button>
-        )}
-      </Box>
+        ) : undefined}
+      />
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
         Educational tool — results are hypothetical. Past returns do not predict future results.
       </Typography>
@@ -1005,6 +1007,6 @@ export default function CompoundingCalculatorPage() {
           </>
         )}
       </TabPanel>
-    </Box>
+    </PageContainer>
   );
 }

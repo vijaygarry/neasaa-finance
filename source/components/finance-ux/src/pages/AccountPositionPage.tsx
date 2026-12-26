@@ -1,3 +1,5 @@
+import PageContainer from '../components/PageContainer';
+import PageHeader from '../components/PageHeader';
 import {
   Box,
   Typography,
@@ -139,10 +141,10 @@ export default function AccountPositionPage() {
   const totalTodayGainPct = prevStockMarketValue !== 0 ? (stockTodayGainLoss / prevStockMarketValue) * 100 : 0;
 
   return (
-    <Box sx={{ px: 2, pt: 1, pb: 4 }}>
+    <PageContainer>
 
       {/* Row 1: Page heading */}
-      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>Positions</Typography>
+      <PageHeader title="Positions" />
 
       {/* Row 2: Account selector */}
       <Box sx={{ mb: 2 }}>
@@ -261,6 +263,6 @@ export default function AccountPositionPage() {
         type="POSITIONS"
         accountId={selectedAccount?.accountId ?? 0}
       />
-    </Box>
+    </PageContainer>
   );
 }

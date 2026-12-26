@@ -1,4 +1,6 @@
 import { useState, Fragment, useEffect, useRef } from 'react';
+import PageContainer from '../components/PageContainer';
+import PageHeader from '../components/PageHeader';
 import {
   Box,
   Typography,
@@ -234,19 +236,15 @@ export default function LoanCalculatorPage() {
   }, []);
 
   return (
-    <Box sx={{ p: 4 }}>
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Typography variant="h4">Loan Calculator</Typography>
-        {result && (
-          <Button
-            variant="outlined"
-            onClick={handlePrint}
-            sx={{ '@media print': { display: 'none' } }}
-          >
+    <PageContainer>
+      <PageHeader
+        title="Loan Calculator"
+        actions={result ? (
+          <Button variant="outlined" onClick={handlePrint} sx={{ '@media print': { display: 'none' } }}>
             Save as PDF
           </Button>
-        )}
-      </Box>
+        ) : undefined}
+      />
 
       <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
         {/* Form */}
@@ -483,6 +481,6 @@ export default function LoanCalculatorPage() {
           </TableContainer>
         </Paper>
       )}
-    </Box>
+    </PageContainer>
   );
 }

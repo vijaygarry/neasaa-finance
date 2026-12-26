@@ -1,4 +1,6 @@
 import { useState, useMemo } from 'react';
+import PageContainer from '../components/PageContainer';
+import PageHeader from '../components/PageHeader';
 import {
   Box,
   Typography,
@@ -165,8 +167,8 @@ export default function AccountTransactionsPage() {
   );
 
   return (
-    <Box sx={{ px: 4, pt: 1, pb: 4, maxWidth: 1300, mx: 'auto' }}>
-      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>Transaction History</Typography>
+    <PageContainer>
+      <PageHeader title="Transaction History" />
       <Box sx={{ mb: 3 }}>
         <AccountSelector />
       </Box>
@@ -281,6 +283,6 @@ export default function AccountTransactionsPage() {
         type="TRANSACTIONS"
         accountId={selectedAccount?.accountId ?? 0}
       />
-    </Box>
+    </PageContainer>
   );
 }

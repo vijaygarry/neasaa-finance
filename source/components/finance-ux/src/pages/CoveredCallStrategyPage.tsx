@@ -1,4 +1,6 @@
 import { useState, useCallback, useEffect, Fragment } from 'react';
+import PageContainer from '../components/PageContainer';
+import PageHeader from '../components/PageHeader';
 import {
   Box,
   Paper,
@@ -188,10 +190,8 @@ export default function CoveredCallStrategyPage() {
   };
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1400, mx: 'auto' }}>
-      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>
-        Covered Call Strategy
-      </Typography>
+    <PageContainer>
+      <PageHeader title="Covered Call Strategy" />
 
       {/* Configuration Panel */}
       <Paper elevation={2} sx={{ p: 3, mb: 3 }}>
@@ -522,6 +522,6 @@ export default function CoveredCallStrategyPage() {
           )}
         </>
       )}
-    </Box>
+    </PageContainer>
   );
 }

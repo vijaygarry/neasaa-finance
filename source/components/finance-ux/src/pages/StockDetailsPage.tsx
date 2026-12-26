@@ -2,6 +2,8 @@ import { useState, useCallback } from 'react';
 import {
   Box, Typography, Autocomplete, TextField, Paper, Button, Alert,
 } from '@mui/material';
+import PageContainer from '../components/PageContainer';
+import PageHeader from '../components/PageHeader';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
@@ -118,10 +120,8 @@ export default function StockDetailsPage() {
   const changeColor = isPositive ? 'success.main' : 'error.main';
 
   return (
-    <Box sx={{ p: 3, maxWidth: 1200, mx: 'auto' }}>
-      <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 2 }}>
-        Stock Details
-      </Typography>
+    <PageContainer>
+      <PageHeader title="Stock Details" />
 
       <Paper elevation={2} sx={{ p: 3, mb: 3 }}>
         <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2, alignItems: 'center' }}>
@@ -365,6 +365,6 @@ export default function StockDetailsPage() {
           </Paper>
         </Box>
       )}
-    </Box>
+    </PageContainer>
   );
 }

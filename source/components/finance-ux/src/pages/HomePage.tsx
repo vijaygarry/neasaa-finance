@@ -1,4 +1,6 @@
-import { Box, Typography, Grid, Card, CardContent } from '@mui/material';
+import { Typography, Grid, Card, CardContent } from '@mui/material';
+import PageContainer from '../components/PageContainer';
+import PageHeader from '../components/PageHeader';
 
 const summaryCards = [
   { label: 'Total Balance', value: '$0.00' },
@@ -8,10 +10,8 @@ const summaryCards = [
 
 export default function HomePage() {
   return (
-    <Box sx={{ p: 4 }}>
-      <Typography variant="h4" gutterBottom>
-        Financial Dashboard
-      </Typography>
+    <PageContainer>
+      <PageHeader title="Financial Dashboard" />
       <Grid container spacing={3}>
         {summaryCards.map((card) => (
           <Grid size={{ xs: 12, sm: 4 }} key={card.label}>
@@ -24,6 +24,6 @@ export default function HomePage() {
           </Grid>
         ))}
       </Grid>
-    </Box>
+    </PageContainer>
   );
 }
