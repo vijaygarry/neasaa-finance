@@ -41,6 +41,12 @@ public class AccountSnapshotDao extends AbstractDao {
           + " WHERE ACCOUNTID = ? AND SNAPSHOTDATE >= ? AND SNAPSHOTDATE <= ?"
           + " ORDER BY SNAPSHOTDATE";
 
+  private static final String SELECT_ALL_SNAPSHOT_DATES =
+      "SELECT DISTINCT s.SNAPSHOTDATE FROM " + TABLE + " s"
+          + " JOIN " + ACCOUNT_TABLE + " a ON s.ACCOUNTID = a.ACCOUNTID"
+          + " WHERE s.ACCOUNTID = ? AND a.USERID = ?"
+          + " ORDER BY s.SNAPSHOTDATE DESC";
+
   private static final String DELETE_BY_ACCOUNT_AND_DATE =
       "DELETE FROM " + TABLE + " WHERE ACCOUNTID = ? AND SNAPSHOTDATE = ?";
 
@@ -108,6 +114,21 @@ public class AccountSnapshotDao extends AbstractDao {
           .query(SELECT_BY_ACCOUNT_AND_DATE, new AccountSnapshotRowMapper(), accountId, date, userId);
     } catch (Exception e) {
       log.error("Failed to get account snapshot for accountId {} date {} userId {}", accountId, date, userId, e);
+      throw new InternalServerException(
+          "Internal error while processing your request, please try again.");
+    }
+  }
+
+  public List<LocalDate> getAllSnapshotDates(long accountId, int userId) {
+    try {
+      return getJdbcTemplate()
+          .query(
+              SELECT_ALL_SNAPSHOT_DATES,
+              (rs, rowNum) -> getLocalDateFromResultSet(rs, "SNAPSHOTDATE"),
+              accountId,
+              userId);
+    } catch (Exception e) {
+      log.error("Failed to get all snapshot dates for accountId {} userId {}", accountId, userId, e);
       throw new InternalServerException(
           "Internal error while processing your request, please try again.");
     }

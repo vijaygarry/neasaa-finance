@@ -13,13 +13,18 @@ import {
   Button,
   CircularProgress,
   Alert,
+  IconButton,
+  MenuItem,
+  Select,
 } from '@mui/material';
+import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
+import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import AddIcon from '@mui/icons-material/Add';
 import { useState, useEffect } from 'react';
 import UploadCsvDialog from '../components/UploadCsvDialog';
 import AccountSelector from '../components/AccountSelector';
 import { useAccount } from '../context/AccountContext';
-import { getAccountSnapshot, AccountSnapshotItemDto } from '../services/financeApi';
+import { getAccountSnapshot, getAccountSnapshotDates, AccountSnapshotItemDto } from '../services/financeApi';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -101,31 +106,46 @@ function SignedPctCell({ value }: { value: number }) {
 
 export default function AccountPositionPage() {
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [selectedDate] = useState<string | null>(null);
-  const [snapshotDate, setSnapshotDate] = useState<string | null>(null);
+  const [availableDates, setAvailableDates] = useState<string[]>([]);
+  const [dateIndex, setDateIndex] = useState<number>(0);
   const [snapshotItems, setSnapshotItems] = useState<AccountSnapshotItemDto[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { selectedAccount } = useAccount();
 
+  // Fetch available dates whenever the account changes; default to most recent (index 0).
+  useEffect(() => {
+    if (!selectedAccount) {
+      setAvailableDates([]);
+      setDateIndex(0);
+      setSnapshotItems([]);
+      return;
+    }
+    getAccountSnapshotDates(selectedAccount.accountId)
+      .then((dates) => {
+        setAvailableDates(dates);
+        setDateIndex(0);
+      })
+      .catch(() => setError('Failed to load snapshot dates.'));
+  }, [selectedAccount]);
+
+  // Fetch snapshot whenever the resolved date changes.
   useEffect(() => {
     if (!selectedAccount) return;
+    const selectedDate = availableDates.length > 0 ? availableDates[dateIndex] : null;
     setLoading(true);
     setError(null);
-    setSnapshotDate(null);
     setSnapshotItems([]);
     getAccountSnapshot(selectedAccount.accountId, selectedDate)
-      .then(({ snapshotDate: date, positions }) => {
-        setSnapshotDate(date);
+      .then(({ positions }) => {
         setSnapshotItems(positions);
       })
       .catch(() => setError('Failed to load account snapshot.'))
       .finally(() => setLoading(false));
-  }, [selectedAccount, selectedDate]);
+  }, [selectedAccount, availableDates, dateIndex]);
 
   const positions: Position[] = snapshotItems.map(toPosition);
 
-  const balance = selectedAccount?.currentBalance ?? null;
   const stockMarketValue = positions.reduce((sum, p) => sum + p.currentValue, 0);
   const stockCost = positions.reduce((sum, p) => sum + p.pricePaid, 0);
   const stockTodayGainLoss = positions.reduce((sum, p) => sum + p.todayGainLoss, 0);
@@ -133,7 +153,7 @@ export default function AccountPositionPage() {
 
   const allPositions = positions;
 
-  const totalMarketValue = balance ?? stockMarketValue;
+  const totalMarketValue = stockMarketValue;
   const totalCost = stockCost;
   const totalGainLoss = stockTotalGainLoss;
   const totalGainLossPct = stockCost > 0 ? (totalGainLoss / stockCost) * 100 : 0;
@@ -161,12 +181,35 @@ export default function AccountPositionPage() {
                 {selectedAccount.accountName} ({selectedAccount.platformName})
               </Typography>
             </Box>
-            {snapshotDate && (
-              <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.75 }}>
+            {availableDates.length > 0 && (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
                 <Typography variant="body2" color="text.secondary">Date</Typography>
-                <Typography variant="body2" sx={{ fontWeight: 700 }}>
-                  {new Date(snapshotDate + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })}
-                </Typography>
+                <IconButton
+                  size="small"
+                  onClick={() => setDateIndex((i) => i + 1)}
+                  disabled={dateIndex >= availableDates.length - 1}
+                >
+                  <ArrowBackIosNewIcon sx={{ fontSize: 12 }} />
+                </IconButton>
+                <Select
+                  size="small"
+                  value={availableDates[dateIndex] ?? ''}
+                  onChange={(e) => setDateIndex(availableDates.indexOf(e.target.value))}
+                  sx={{ fontSize: '0.875rem', fontWeight: 700, '.MuiOutlinedInput-notchedOutline': { border: 'none' } }}
+                >
+                  {availableDates.map((d) => (
+                    <MenuItem key={d} value={d}>
+                      {new Date(d + 'T00:00:00').toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    </MenuItem>
+                  ))}
+                </Select>
+                <IconButton
+                  size="small"
+                  onClick={() => setDateIndex((i) => i - 1)}
+                  disabled={dateIndex <= 0}
+                >
+                  <ArrowForwardIosIcon sx={{ fontSize: 12 }} />
+                </IconButton>
               </Box>
             )}
           </Box>
@@ -179,8 +222,8 @@ export default function AccountPositionPage() {
       {loading && <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}><CircularProgress /></Box>}
       {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2 }}>
-        <Table size="small" id="account-positions-table" sx={{ '& td, & th': { px: 1 } }}>
+      <TableContainer component={Paper} variant="outlined" sx={{ borderRadius: 2, maxHeight: 'calc(100vh - 220px)' }}>
+        <Table size="small" stickyHeader id="account-positions-table" sx={{ '& td, & th': { px: 1 } }}>
           <TableHead>
             <TableRow sx={{ '& th': { fontWeight: 700, whiteSpace: 'nowrap', bgcolor: 'action.hover', px: 1 } }}>
               <TableCell sx={{ minWidth: 130 }}>Symbol</TableCell>

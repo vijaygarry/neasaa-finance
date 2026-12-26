@@ -3,11 +3,14 @@ package com.neasaa.finance.controller;
 import com.neasaa.base.app.operation.model.EmptyOperationRequest;
 import com.neasaa.finance.operation.account.GetAccountListOperation;
 import com.neasaa.finance.operation.account.GetAccountSnapshotOperation;
+import com.neasaa.finance.operation.account.GetSnapshotDatesOperation;
 import com.neasaa.finance.operation.account.UploadAccountSnapshotOperation;
 import com.neasaa.finance.operation.account.UploadAccountTransactionsOperation;
 import com.neasaa.finance.operation.account.model.GetAccountListResponse;
 import com.neasaa.finance.operation.account.model.GetAccountSnapshotRequest;
 import com.neasaa.finance.operation.account.model.GetAccountSnapshotResponse;
+import com.neasaa.finance.operation.account.model.GetSnapshotDatesRequest;
+import com.neasaa.finance.operation.account.model.GetSnapshotDatesResponse;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotRequest;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotResponse;
 import com.neasaa.finance.operation.account.model.UploadAccountTransactionsRequest;
@@ -44,6 +47,14 @@ public class AccountController {
         request.setAccountId(accountId);
         request.setSelectedDate(selectedDate);
         return WebRequestHandler.processRequest(GetAccountSnapshotOperation.class, request);
+    }
+
+    @GetMapping("/snapshot-dates")
+    public ResponseEntity<GetSnapshotDatesResponse> getSnapshotDates(
+            @RequestParam("accountId") long accountId) {
+        GetSnapshotDatesRequest request = new GetSnapshotDatesRequest();
+        request.setAccountId(accountId);
+        return WebRequestHandler.processRequest(GetSnapshotDatesOperation.class, request);
     }
 
     @PostMapping(value = "/uploadsnapshot", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

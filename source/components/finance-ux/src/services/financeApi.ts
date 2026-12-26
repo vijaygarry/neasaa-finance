@@ -90,6 +90,14 @@ export interface AccountSnapshotResponseDto {
   positions: AccountSnapshotItemDto[];
 }
 
+export const getAccountSnapshotDates = async (accountId: number): Promise<string[]> => {
+  const { data } = await apiClient.get<ApiResponse<{ snapshotDates: string[] }>>(
+    '/api/account/snapshot-dates',
+    { params: { accountId: String(accountId) } }
+  );
+  return data.snapshotDates ?? [];
+};
+
 export const getAccountSnapshot = async (
   accountId: number,
   selectedDate: string | null
