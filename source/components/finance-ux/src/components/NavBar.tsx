@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { AppBar, Toolbar, Typography, Button, Box, Menu, MenuItem } from '@mui/material';
+import {
+  AppBar, Toolbar, Typography, Button, Box, Menu, MenuItem,
+  IconButton, Drawer, List, ListItemButton, ListItemText, Collapse, Divider,
+} from '@mui/material';
+import MenuIcon from '@mui/icons-material/Menu';
+import CloseIcon from '@mui/icons-material/Close';
+import ExpandLess from '@mui/icons-material/ExpandLess';
+import ExpandMore from '@mui/icons-material/ExpandMore';
 import KeyboardArrowDownIcon from '@mui/icons-material/KeyboardArrowDown';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { navItems, NavItem } from './navMenuConfig';
@@ -8,6 +15,8 @@ export default function NavBar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [openMenu, setOpenMenu] = useState<{ label: string; anchor: HTMLElement } | null>(null);
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [expandedItem, setExpandedItem] = useState<string | null>(null);
 
   const handleOpen = (label: string, event: React.MouseEvent<HTMLButtonElement>) => {
     setOpenMenu({ label, anchor: event.currentTarget });
@@ -25,6 +34,18 @@ export default function NavBar() {
     return location.pathname === item.path;
   };
 
+  const toggleDrawer = () => setDrawerOpen(prev => !prev);
+
+  const handleDrawerNav = (path: string) => {
+    navigate(path);
+    setDrawerOpen(false);
+    setExpandedItem(null);
+  };
+
+  const toggleExpand = (label: string) => {
+    setExpandedItem(prev => (prev === label ? null : label));
+  };
+
   return (
     <AppBar position="static">
       <Toolbar>
@@ -37,12 +58,14 @@ export default function NavBar() {
         />
         <Typography
           variant="h6"
-          sx={{ mr: 4, cursor: 'pointer', fontWeight: 'bold' }}
+          sx={{ mr: 4, cursor: 'pointer', fontWeight: 'bold', flexGrow: { xs: 1, md: 0 } }}
           onClick={() => navigate('/')}
         >
           Neasaa Finance
         </Typography>
-        <Box sx={{ display: 'flex', gap: 1 }}>
+
+        {/* Desktop nav */}
+        <Box sx={{ display: { xs: 'none', md: 'flex' }, gap: 1 }}>
           {navItems.map((item) => {
             const active = isActive(item);
             const buttonSx = {
@@ -113,7 +136,70 @@ export default function NavBar() {
           })}
         </Box>
 
+        {/* Mobile hamburger */}
+        <IconButton
+          color="inherit"
+          edge="end"
+          onClick={toggleDrawer}
+          sx={{ display: { xs: 'flex', md: 'none' } }}
+          aria-label="open navigation menu"
+        >
+          <MenuIcon />
+        </IconButton>
       </Toolbar>
+
+      {/* Mobile drawer */}
+      <Drawer
+        anchor="right"
+        open={drawerOpen}
+        onClose={() => setDrawerOpen(false)}
+        slotProps={{ paper: { sx: { width: 260, bgcolor: 'primary.main', color: 'white' } } }}
+      >
+        <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', p: 1 }}>
+          <IconButton color="inherit" onClick={() => setDrawerOpen(false)} aria-label="close navigation menu">
+            <CloseIcon />
+          </IconButton>
+        </Box>
+        <Divider sx={{ borderColor: 'rgba(255,255,255,0.2)' }} />
+        <List disablePadding>
+          {navItems.map((item) => {
+            if ('paths' in item) {
+              const expanded = expandedItem === item.label;
+              return (
+                <Box key={item.label}>
+                  <ListItemButton onClick={() => toggleExpand(item.label)} sx={{ color: 'white' }}>
+                    <ListItemText primary={item.label} slotProps={{ primary: { style: { fontWeight: 600 } } }} />
+                    {expanded ? <ExpandLess /> : <ExpandMore />}
+                  </ListItemButton>
+                  <Collapse in={expanded} timeout="auto" unmountOnExit>
+                    <List disablePadding>
+                      {item.paths.map((sub) => (
+                        <ListItemButton
+                          key={sub.path}
+                          onClick={() => handleDrawerNav(sub.path)}
+                          sx={{ pl: 4, color: 'white', '&:hover': { bgcolor: 'primary.dark' } }}
+                        >
+                          <ListItemText primary={sub.label} slotProps={{ primary: { style: { fontSize: '0.875rem' } } }} />
+                        </ListItemButton>
+                      ))}
+                    </List>
+                  </Collapse>
+                  <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
+                </Box>
+              );
+            }
+
+            return (
+              <Box key={item.path}>
+                <ListItemButton onClick={() => handleDrawerNav(item.path)} sx={{ color: 'white' }}>
+                  <ListItemText primary={item.label} slotProps={{ primary: { style: { fontWeight: 600 } } }} />
+                </ListItemButton>
+                <Divider sx={{ borderColor: 'rgba(255,255,255,0.1)' }} />
+              </Box>
+            );
+          })}
+        </List>
+      </Drawer>
     </AppBar>
   );
 }

@@ -5,7 +5,6 @@ import com.neasaa.finance.operation.account.GetAccountListOperation;
 import com.neasaa.finance.operation.account.GetAccountSnapshotOperation;
 import com.neasaa.finance.operation.account.GetSnapshotDatesOperation;
 import com.neasaa.finance.operation.account.UploadAccountSnapshotOperation;
-import com.neasaa.finance.operation.account.UploadAccountTransactionsOperation;
 import com.neasaa.finance.operation.account.model.GetAccountListResponse;
 import com.neasaa.finance.operation.account.model.GetAccountSnapshotRequest;
 import com.neasaa.finance.operation.account.model.GetAccountSnapshotResponse;
@@ -13,8 +12,6 @@ import com.neasaa.finance.operation.account.model.GetSnapshotDatesRequest;
 import com.neasaa.finance.operation.account.model.GetSnapshotDatesResponse;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotRequest;
 import com.neasaa.finance.operation.account.model.UploadAccountSnapshotResponse;
-import com.neasaa.finance.operation.account.model.UploadAccountTransactionsRequest;
-import com.neasaa.finance.operation.account.model.UploadAccountTransactionsResponse;
 import com.neasaa.finance.webutils.WebRequestHandler;
 import java.io.File;
 import java.nio.file.Files;
@@ -76,22 +73,22 @@ public class AccountController {
         }
     }
 
-    @PostMapping(value = "/uploadtransactions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<UploadAccountTransactionsResponse> uploadTransactions(
-            @RequestParam("accountId") long accountId,
-            @RequestParam("accountCsvFile") MultipartFile accountCsvFile) throws Exception {
+    // @PostMapping(value = "/uploadtransactions", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    // public ResponseEntity<UploadAccountTransactionsResponse> uploadTransactions(
+    //         @RequestParam("accountId") long accountId,
+    //         @RequestParam("accountCsvFile") MultipartFile accountCsvFile) throws Exception {
 
-        File tempFile = File.createTempFile("transactions-", ".csv");
-        try {
-            accountCsvFile.transferTo(tempFile);
+    //     File tempFile = File.createTempFile("transactions-", ".csv");
+    //     try {
+    //         accountCsvFile.transferTo(tempFile);
 
-            UploadAccountTransactionsRequest request = new UploadAccountTransactionsRequest();
-            request.setAccountId(accountId);
-            request.setTransactionsCSVFilePath(tempFile.getAbsolutePath());
+    //         UploadAccountTransactionsRequest request = new UploadAccountTransactionsRequest();
+    //         request.setAccountId(accountId);
+    //         request.setTransactionsCSVFilePath(tempFile.getAbsolutePath());
 
-            return WebRequestHandler.processRequest(UploadAccountTransactionsOperation.class, request);
-        } finally {
-            Files.deleteIfExists(tempFile.toPath());
-        }
-    }
+    //         return WebRequestHandler.processRequest(UploadAccountTransactionsOperation.class, request);
+    //     } finally {
+    //         Files.deleteIfExists(tempFile.toPath());
+    //     }
+    // }
 }
