@@ -20,7 +20,7 @@ public class AssetFundamentalsDao extends AbstractDao {
           + " DIVIDENDRATE, DIVIDENDEXDATE, DIVIDENDPAYDATE, NEXTEARNINGSDATE,"
           + " EARNINGSSTARTDATE, EARNINGSENDDATE, AVERAGEANALYSTRATING, ANALYSTRATINGLEVEL,"
           + " ONEYEARPRICETARGET, PRICETARGETUPDATEDDATE,"
-          + " CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE";
+          + " LASTUPDATEDDATE";
 
   private static final String SELECT_ALL_ASSET_FUNDAMENTALS =
       SELECT_COLUMNS + " FROM " + BASE_SCHEMA_NAME + "MSTASSETFUNDAMENTALS";
@@ -112,8 +112,8 @@ public class AssetFundamentalsDao extends AbstractDao {
             + " DIVIDENDRATE, DIVIDENDEXDATE, DIVIDENDPAYDATE, NEXTEARNINGSDATE,"
             + " EARNINGSSTARTDATE, EARNINGSENDDATE, AVERAGEANALYSTRATING, ANALYSTRATINGLEVEL,"
             + " ONEYEARPRICETARGET, PRICETARGETUPDATEDDATE,"
-            + " CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE)"
-            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            + " LASTUPDATEDDATE)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     PreparedStatement ps = aCon.prepareStatement(sql);
     setFundamentalsParameters(ps, aFundamentals, true);
     return ps;
@@ -128,7 +128,7 @@ public class AssetFundamentalsDao extends AbstractDao {
             + " NEXTEARNINGSDATE = ?, EARNINGSSTARTDATE = ?, EARNINGSENDDATE = ?,"
             + " AVERAGEANALYSTRATING = ?, ANALYSTRATINGLEVEL = ?,"
             + " ONEYEARPRICETARGET = ?, PRICETARGETUPDATEDDATE = ?,"
-            + " LASTUPDATEDBY = ?, LASTUPDATEDDATE = ?"
+            + " LASTUPDATEDDATE = ?"
             + " WHERE ASSETID = ?";
     PreparedStatement ps = aCon.prepareStatement(sql);
     setFundamentalsParameters(ps, aFundamentals, false);
@@ -157,11 +157,6 @@ public class AssetFundamentalsDao extends AbstractDao {
     setStringInStatement(ps, idx++, aFundamentals.getAnalystRatingLevel());
     setBigDecimalInStatement(ps, idx++, aFundamentals.getOneYearPriceTarget());
     setLocalDateInStatement(ps, idx++, aFundamentals.getPriceTargetUpdatedDate());
-    if (isInsert) {
-      setIntInStatement(ps, idx++, aFundamentals.getCreatedBy());
-      setTimestampInStatement(ps, idx++, aFundamentals.getCreatedDate());
-    }
-    setIntInStatement(ps, idx++, aFundamentals.getLastUpdatedBy());
     setTimestampInStatement(ps, idx++, aFundamentals.getLastUpdatedDate());
     if (!isInsert) {
       setIntInStatement(ps, idx, aFundamentals.getAssetId());

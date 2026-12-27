@@ -38,9 +38,6 @@ public class AssetPriceRowMapper implements RowMapper<AssetPrice> {
     assetPrice.setAvgDailyVolume10Day(aRs.getObject("AVGDAILYVOLUME10DAY", Long.class));
     assetPrice.setMarketCap(aRs.getBigDecimal("MARKETCAP"));
     assetPrice.setDividendYield(aRs.getBigDecimal("DIVIDENDYIELD"));
-    assetPrice.setCreatedBy(aRs.getInt("CREATEDBY"));
-    assetPrice.setCreatedDate(AbstractDao.getTimestampFromResultSet(aRs, "CREATEDDATE"));
-    assetPrice.setLastUpdatedBy(aRs.getInt("LASTUPDATEDBY"));
     assetPrice.setLastUpdatedDate(AbstractDao.getTimestampFromResultSet(aRs, "LASTUPDATEDDATE"));
     return assetPrice;
   }

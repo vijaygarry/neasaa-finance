@@ -1,9 +1,9 @@
 package com.neasaa.finance.controller;
 
-// import com.neasaa.finance.operation.stock.GetStockDetailsOperation;
+import com.neasaa.finance.operation.stock.GetStockDetailsOperation;
 import com.neasaa.finance.operation.stock.SearchStockNameOperation;
-// import com.neasaa.finance.operation.stock.model.GetStockDetailsRequest;
-// import com.neasaa.finance.operation.stock.model.GetStockDetailsResponse;
+import com.neasaa.finance.operation.stock.model.GetStockDetailsRequest;
+import com.neasaa.finance.operation.stock.model.GetStockDetailsResponse;
 import com.neasaa.finance.operation.stock.model.SearchStockNameRequest;
 import com.neasaa.finance.operation.stock.model.SearchStockNameResponse;
 import com.neasaa.finance.webutils.WebRequestHandler;
@@ -25,9 +25,10 @@ public class StockController {
         return WebRequestHandler.processRequest(SearchStockNameOperation.class, request);
     }
 
-    // @PostMapping("/details")
-    // public ResponseEntity<GetStockDetailsResponse> getStockDetails(@RequestBody GetStockDetailsRequest request)
-    //         throws Exception {
-    //     return WebRequestHandler.processRequest(GetStockDetailsOperation.class, request);
-    // }
+    @PostMapping("/details")
+    @ResponseBody
+    public ResponseEntity<GetStockDetailsResponse> getStockDetails(@RequestBody GetStockDetailsRequest request)
+            throws Exception {
+        return WebRequestHandler.processRequest(GetStockDetailsOperation.class, request);
+    }
 }

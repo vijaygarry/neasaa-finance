@@ -28,9 +28,6 @@ public class AssetFundamentalsRowMapper implements RowMapper<AssetFundamentals> 
     assetFundamentals.setAnalystRatingLevel(aRs.getString("ANALYSTRATINGLEVEL"));
     assetFundamentals.setOneYearPriceTarget(aRs.getBigDecimal("ONEYEARPRICETARGET"));
     assetFundamentals.setPriceTargetUpdatedDate(AbstractDao.getLocalDateFromResultSet(aRs, "PRICETARGETUPDATEDDATE"));
-    assetFundamentals.setCreatedBy(aRs.getInt("CREATEDBY"));
-    assetFundamentals.setCreatedDate(AbstractDao.getTimestampFromResultSet(aRs, "CREATEDDATE"));
-    assetFundamentals.setLastUpdatedBy(aRs.getInt("LASTUPDATEDBY"));
     assetFundamentals.setLastUpdatedDate(AbstractDao.getTimestampFromResultSet(aRs, "LASTUPDATEDDATE"));
     return assetFundamentals;
   }

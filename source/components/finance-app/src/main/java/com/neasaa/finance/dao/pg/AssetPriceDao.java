@@ -23,7 +23,7 @@ public class AssetPriceDao extends AbstractDao {
           + " WEEK52HIGH, WEEK52LOW, FIFTYDAYAVERAGE, FIFTYDAYAVERAGECHANGE,"
           + " TWOHUNDREDDAYAVERAGE, TWOHUNDREDDAYAVERAGECHANGE,"
           + " AVGDAILYVOLUME3MONTH, AVGDAILYVOLUME10DAY, MARKETCAP, DIVIDENDYIELD,"
-          + " CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE";
+          + " LASTUPDATEDDATE";
 
   private static final String SELECT_ALL_ASSET_PRICES =
       SELECT_COLUMNS + " FROM " + BASE_SCHEMA_NAME + "MSTASSETPRICE";
@@ -114,8 +114,8 @@ public class AssetPriceDao extends AbstractDao {
             + " WEEK52HIGH, WEEK52LOW, FIFTYDAYAVERAGE, FIFTYDAYAVERAGECHANGE,"
             + " TWOHUNDREDDAYAVERAGE, TWOHUNDREDDAYAVERAGECHANGE,"
             + " AVGDAILYVOLUME3MONTH, AVGDAILYVOLUME10DAY, MARKETCAP, DIVIDENDYIELD,"
-            + " CREATEDBY, CREATEDDATE, LASTUPDATEDBY, LASTUPDATEDDATE)"
-            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
+            + " LASTUPDATEDDATE)"
+            + " VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)";
     PreparedStatement ps = aCon.prepareStatement(sql);
     setAssetPriceParameters(ps, aAssetPrice);
     return ps;
@@ -132,10 +132,9 @@ public class AssetPriceDao extends AbstractDao {
             + " WEEK52HIGH = ?, WEEK52LOW = ?, FIFTYDAYAVERAGE = ?, FIFTYDAYAVERAGECHANGE = ?,"
             + " TWOHUNDREDDAYAVERAGE = ?, TWOHUNDREDDAYAVERAGECHANGE = ?,"
             + " AVGDAILYVOLUME3MONTH = ?, AVGDAILYVOLUME10DAY = ?, MARKETCAP = ?, DIVIDENDYIELD = ?,"
-            + " LASTUPDATEDBY = ?, LASTUPDATEDDATE = ?"
+            + " LASTUPDATEDDATE = ?"
             + " WHERE ASSETID = ?";
     PreparedStatement ps = aCon.prepareStatement(sql);
-    // skip assetid (index 1) — set all other fields then WHERE clause
     setBigDecimalInStatement(ps, 1, aAssetPrice.getCurrentPrice());
     setBigDecimalInStatement(ps, 2, aAssetPrice.getPreviousClose());
     setBigDecimalInStatement(ps, 3, aAssetPrice.getMarketOpen());
@@ -162,9 +161,8 @@ public class AssetPriceDao extends AbstractDao {
     setNullableLongInStatement(ps, 24, aAssetPrice.getAvgDailyVolume10Day());
     setBigDecimalInStatement(ps, 25, aAssetPrice.getMarketCap());
     setBigDecimalInStatement(ps, 26, aAssetPrice.getDividendYield());
-    setIntInStatement(ps, 27, aAssetPrice.getLastUpdatedBy());
-    setTimestampInStatement(ps, 28, aAssetPrice.getLastUpdatedDate());
-    setIntInStatement(ps, 29, aAssetPrice.getAssetId());
+    setTimestampInStatement(ps, 27, aAssetPrice.getLastUpdatedDate());
+    setIntInStatement(ps, 28, aAssetPrice.getAssetId());
     return ps;
   }
 
@@ -197,10 +195,7 @@ public class AssetPriceDao extends AbstractDao {
     setNullableLongInStatement(ps, 25, aAssetPrice.getAvgDailyVolume10Day());
     setBigDecimalInStatement(ps, 26, aAssetPrice.getMarketCap());
     setBigDecimalInStatement(ps, 27, aAssetPrice.getDividendYield());
-    setIntInStatement(ps, 28, aAssetPrice.getCreatedBy());
-    setTimestampInStatement(ps, 29, aAssetPrice.getCreatedDate());
-    setIntInStatement(ps, 30, aAssetPrice.getLastUpdatedBy());
-    setTimestampInStatement(ps, 31, aAssetPrice.getLastUpdatedDate());
+    setTimestampInStatement(ps, 28, aAssetPrice.getLastUpdatedDate());
   }
 
   private static void setNullableLongInStatement(PreparedStatement ps, int index, Long value)
