@@ -90,6 +90,21 @@ export const getStockDetails = async (symbol: string): Promise<StockDetailsDto> 
   return data;
 };
 
+export interface RefreshStockDataDto {
+  symbol: string;
+  lastUpdated: string | null;
+  priceUpdated: boolean;
+  fundamentalsUpdated: boolean;
+}
+
+export const refreshStockData = async (symbol: string, provider?: string): Promise<RefreshStockDataDto> => {
+  const { data } = await apiClient.post<ApiResponse<RefreshStockDataDto>>(
+    '/api/stocks/refreshstockprice',
+    { symbol, provider }
+  );
+  return data;
+};
+
 // ── Accounts ──────────────────────────────────────────────────────────────────
 
 export interface AccountDto {

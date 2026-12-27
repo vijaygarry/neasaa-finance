@@ -10,7 +10,8 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import CallMadeIcon from '@mui/icons-material/CallMade';
 import InfoTooltip from '../components/InfoTooltip';
 import { useNavigate } from 'react-router-dom';
-import { searchStocks, getStockDetails, Stock, StockDetailsDto } from '../services/financeApi';
+import { searchStocks, getStockDetails, refreshStockData, Stock, StockDetailsDto } from '../services/financeApi';
+import RefreshIcon from '@mui/icons-material/Refresh';
 import { formatDateOnly, formatDateTime } from '../utils/dateUtils';
 import { formatNumber } from '../utils/numberUtils';
 
@@ -47,8 +48,10 @@ export default function StockDetailsPage() {
   const [options, setOptions] = useState<Stock[]>([]);
   const [searchLoading, setSearchLoading] = useState(false);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [refreshLoading, setRefreshLoading] = useState(false);
   const [selected, setSelected] = useState<StockDetailsDto | null | 'not-found'>(null);
   const [error, setError] = useState('');
+  const [refreshMessage, setRefreshMessage] = useState('');
 
   const handleInputChange = useCallback(async (
     _: React.SyntheticEvent,
@@ -121,6 +124,25 @@ export default function StockDetailsPage() {
     fetchStockDetails(sym);
   }, [inputValue, fetchStockDetails]);
 
+  const currentSymbol = selected !== null && selected !== 'not-found' ? selected.symbol : null;
+
+  const handleFetchLatest = useCallback(async () => {
+    if (!currentSymbol) return;
+    setError('');
+    setRefreshMessage('');
+    setRefreshLoading(true);
+    try {
+      await refreshStockData(currentSymbol);
+      const updated = await getStockDetails(currentSymbol);
+      setSelected(updated);
+      setRefreshMessage(`Price data refreshed for ${currentSymbol}.`);
+    } catch (e: any) {
+      setError(e?.message || 'Failed to fetch latest data. Please try again.');
+    } finally {
+      setRefreshLoading(false);
+    }
+  }, [currentSymbol]);
+
   const detail = selected !== null && selected !== 'not-found' ? selected : null;
   const changeValue = detail?.price?.marketChange ?? 0;
   const isPositive = changeValue >= 0;
@@ -171,9 +193,17 @@ export default function StockDetailsPage() {
             variant="contained"
             startIcon={<PlayArrowIcon />}
             onClick={doLookup}
-            disabled={detailLoading}
+            disabled={detailLoading || refreshLoading}
           >
             Go
+          </Button>
+          <Button
+            variant="outlined"
+            startIcon={<RefreshIcon />}
+            onClick={handleFetchLatest}
+            disabled={!currentSymbol || refreshLoading || detailLoading}
+          >
+            {refreshLoading ? 'Fetching…' : 'Fetch latest'}
           </Button>
         </Box>
       </Paper>
@@ -181,6 +211,12 @@ export default function StockDetailsPage() {
       {error && (
         <Alert severity="warning" sx={{ mb: 2 }} onClose={() => setError('')}>
           {error}
+        </Alert>
+      )}
+
+      {refreshMessage && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setRefreshMessage('')}>
+          {refreshMessage}
         </Alert>
       )}
 

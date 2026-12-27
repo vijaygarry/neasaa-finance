@@ -8,4 +8,5 @@ public interface FinanceOperationNames {
     String GET_ACCOUNT_LIST = "GET_ACCOUNT_LIST";
     String GET_ACCOUNT_SNAPSHOT = "GET_ACCOUNT_SNAPSHOT";
     String GET_SNAPSHOT_DATES = "GET_SNAPSHOT_DATES";
+    String REFRESH_STOCK_DATA = "REFRESH_STOCK_DATA";
 }

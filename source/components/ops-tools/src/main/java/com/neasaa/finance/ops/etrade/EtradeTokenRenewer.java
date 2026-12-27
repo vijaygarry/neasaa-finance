@@ -19,7 +19,10 @@ import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
 
 /**
- * Renews an expired E*TRADE OAuth access token without browser interaction.
+ * Extends an E*TRADE OAuth access token's session without browser interaction.
+ *
+ * IMPORTANT: This only works while the token is still valid (before midnight ET).
+ * Once a token has expired, run EtradeTokenFetcher for the full OAuth flow instead.
  *
  * Run from Gradle:
  *   ./gradlew :components:ops-tools:runEtradeTokenRenewer
@@ -27,7 +30,7 @@ import javax.crypto.spec.SecretKeySpec;
  *
  * Prerequisites:
  *   - local.properties must contain etrade.prod.access.token and etrade.prod.access.token.secret
- *   - Token must have expired naturally at midnight (not revoked)
+ *   - Token must still be valid (not yet expired)
  *
  * On success, prints new token values ready to paste into local.properties.
  */
@@ -64,7 +67,8 @@ public class EtradeTokenRenewer {
     String newAccessTokenSecret = responseParams.get("oauth_token_secret");
 
     if (newAccessToken == null) {
-      System.err.println("Renewal failed. If the token was revoked or inactive, run runEtradeTokenFetcher for the full OAuth flow.");
+      System.err.println("Renewal failed. The token may have already expired (past midnight ET).");
+      System.err.println("Run runEtradeTokenFetcher for the full OAuth flow to generate a new token.");
       System.exit(1);
     }
 
