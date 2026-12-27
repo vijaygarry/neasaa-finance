@@ -1,0 +1,64 @@
+plugins {
+    id 'com.diffplug.spotless' version '8.5.1' apply false
+}
+
+apply from: "${rootDir}/gradle/common.gradle"
+
+jar {
+    archiveBaseName.set('finance-ops-tools')
+}
+
+def localProps = new Properties()
+file("${rootDir}/local.properties").withInputStream { localProps.load(it) }
+
+tasks.register('runEtradeTokenFetcher', JavaExec) {
+    group = 'ops-tools'
+    description = 'Fetch E*TRADE prod OAuth access tokens (keys read from local.properties)'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.neasaa.finance.ops.etrade.EtradeTokenFetcher'
+    standardInput = System.in
+    args = [
+        localProps['etrade.prod.apikey'].trim(),
+        localProps['etrade.prod.secretkey'].trim()
+    ]
+}
+
+tasks.register('runEtradeTokenFetcherSandbox', JavaExec) {
+    group = 'ops-tools'
+    description = 'Fetch E*TRADE sandbox OAuth access tokens (keys read from local.properties)'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.neasaa.finance.ops.etrade.EtradeTokenFetcher'
+    standardInput = System.in
+    args = [
+        localProps['etrade.sandbox.apikey'].trim(),
+        localProps['etrade.sandbox.secretkey'].trim(),
+        'sandbox'
+    ]
+}
+
+tasks.register('runEtradeTokenRenewer', JavaExec) {
+    group = 'ops-tools'
+    description = 'Renew E*TRADE prod OAuth access token without browser (reads all keys from local.properties)'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.neasaa.finance.ops.etrade.EtradeTokenRenewer'
+    args = [
+        localProps['etrade.prod.apikey'].trim(),
+        localProps['etrade.prod.secretkey'].trim(),
+        localProps.getProperty('etrade.prod.access.token', '').trim(),
+        localProps.getProperty('etrade.prod.access.token.secret', '').trim()
+    ]
+}
+
+tasks.register('runEtradeTokenRenewerSandbox', JavaExec) {
+    group = 'ops-tools'
+    description = 'Renew E*TRADE sandbox OAuth access token without browser (reads all keys from local.properties)'
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'com.neasaa.finance.ops.etrade.EtradeTokenRenewer'
+    args = [
+        localProps['etrade.sandbox.apikey'].trim(),
+        localProps['etrade.sandbox.secretkey'].trim(),
+        localProps.getProperty('etrade.sandbox.access.token', '').trim(),
+        localProps.getProperty('etrade.sandbox.access.token.secret', '').trim(),
+        'sandbox'
+    ]
+}
