@@ -1,6 +1,6 @@
 import { useState, useCallback } from 'react';
 import {
-  Box, Typography, Autocomplete, TextField, Paper, Button, Alert,
+  Box, Typography, Autocomplete, TextField, Paper, Button, Alert, CircularProgress,
 } from '@mui/material';
 import PageContainer from '../components/PageContainer';
 import PageHeader from '../components/PageHeader';
@@ -10,8 +10,7 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import CallMadeIcon from '@mui/icons-material/CallMade';
 import InfoTooltip from '../components/InfoTooltip';
 import { useNavigate } from 'react-router-dom';
-import { searchStocks, Stock } from '../services/financeApi';
-import { StockDetail, SAMPLE_STOCKS } from '../utils/sampleStocks';
+import { searchStocks, getStockDetails, Stock, StockDetailsDto } from '../services/financeApi';
 import { formatDateOnly, formatDateTime } from '../utils/dateUtils';
 import { formatNumber } from '../utils/numberUtils';
 
@@ -46,8 +45,9 @@ export default function StockDetailsPage() {
   const [selectedOption, setSelectedOption] = useState<Stock | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [options, setOptions] = useState<Stock[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [selected, setSelected] = useState<StockDetail | null | 'not-found'>(null);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [selected, setSelected] = useState<StockDetailsDto | null | 'not-found'>(null);
   const [error, setError] = useState('');
 
   const handleInputChange = useCallback(async (
@@ -55,9 +55,6 @@ export default function StockDetailsPage() {
     value: string,
     reason: string,
   ) => {
-    // Ignore Autocomplete's internal clears: 'reset' (Enter with no highlighted option)
-    // and 'blur' (input loses focus when Go button is clicked) — both fire with an empty
-    // value and would wipe inputValue before doLookup has a chance to read it.
     if (!value.trim() && (reason === 'reset' || reason === 'blur')) return;
 
     setInputValue(value);
@@ -66,14 +63,38 @@ export default function StockDetailsPage() {
       return;
     }
     setSelectedOption(null);
-    setLoading(true);
+    setSearchLoading(true);
     try {
       const results = await searchStocks(value);
       setOptions(results);
     } catch {
       setOptions([]);
     } finally {
-      setLoading(false);
+      setSearchLoading(false);
+    }
+  }, []);
+
+  const fetchStockDetails = useCallback(async (symbol: string) => {
+    setError('');
+    setSelected(null);
+    setDetailLoading(true);
+    try {
+      const result = await getStockDetails(symbol);
+      setSelected(result);
+      const displayName = result.displayName ?? result.name;
+      const opt: Stock = { symbol: result.symbol, name: displayName, type: result.assetType ?? '' };
+      setSelectedOption(opt);
+      setInputValue(`${result.symbol} — ${displayName}`);
+      setOptions(prev => prev.some(o => o.symbol === result.symbol) ? prev : [opt, ...prev]);
+    } catch (e: any) {
+      const msg: string = e?.message ?? '';
+      if (msg.toLowerCase().includes('not found')) {
+        setSelected('not-found');
+      } else {
+        setError(msg || 'Failed to load stock details. Please try again.');
+      }
+    } finally {
+      setDetailLoading(false);
     }
   }, []);
 
@@ -85,38 +106,24 @@ export default function StockDetailsPage() {
       setError('');
       return;
     }
-    const detail = SAMPLE_STOCKS.find((s) => s.symbol === value.symbol);
-    setSelected(detail ?? 'not-found');
-    setError('');
+    fetchStockDetails(value.symbol);
   };
 
   // Cases 2 & 3: Enter key or Go button — look up from whatever is typed
   const doLookup = useCallback(() => {
-    setError('');
-    setSelected(null); // always clear stale details before a new lookup
     const raw = inputValue.trim();
     if (!raw) {
       setError('Please search for and select a stock.');
       return;
     }
-    // Handle both plain symbol ("AAPL") and label format ("AAPL — Apple Inc.")
     const sym = raw.split(' — ')[0].trim().toUpperCase();
-    const detail = SAMPLE_STOCKS.find((s) => s.symbol === sym);
     setDropdownOpen(false);
-    if (detail) {
-      const opt: Stock = { symbol: detail.symbol, name: detail.name, type: 'EQUITY' };
-      setSelectedOption(opt);
-      // Ensure the matched option is available so the controlled value renders correctly
-      setOptions(prev => (prev.some(o => o.symbol === sym) ? prev : [opt, ...prev]));
-      setInputValue(`${detail.symbol} — ${detail.name}`);
-      setSelected(detail);
-    } else {
-      setSelected('not-found');
-    }
-  }, [inputValue]);
+    fetchStockDetails(sym);
+  }, [inputValue, fetchStockDetails]);
 
   const detail = selected !== null && selected !== 'not-found' ? selected : null;
-  const isPositive = detail !== null && detail.changeValue >= 0;
+  const changeValue = detail?.price?.marketChange ?? 0;
+  const isPositive = changeValue >= 0;
   const changeColor = isPositive ? 'success.main' : 'error.main';
 
   return (
@@ -134,7 +141,7 @@ export default function StockDetailsPage() {
             onOpen={() => setDropdownOpen(true)}
             onClose={() => setDropdownOpen(false)}
             options={options}
-            loading={loading}
+            loading={searchLoading}
             getOptionLabel={(option) => `${option.symbol} — ${option.name}`}
             filterOptions={(x) => x}
             onChange={handleChange}
@@ -164,6 +171,7 @@ export default function StockDetailsPage() {
             variant="contained"
             startIcon={<PlayArrowIcon />}
             onClick={doLookup}
+            disabled={detailLoading}
           >
             Go
           </Button>
@@ -182,13 +190,19 @@ export default function StockDetailsPage() {
         </Alert>
       )}
 
+      {detailLoading && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+          <CircularProgress />
+        </Box>
+      )}
+
       {detail && (
         <Box sx={{ mt: 3 }}>
           {/* Price Card */}
           <Paper sx={{ p: 3, mb: 3 }}>
             <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                {detail.symbol} - {detail.name}
+                {detail.symbol} - {detail.displayName ?? detail.name}
               </Typography>
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button
@@ -212,39 +226,39 @@ export default function StockDetailsPage() {
               </Box>
             </Box>
 
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                ${detail.currentPrice.toFixed(2)}
-              </Typography>
-              <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                {isPositive
-                  ? <ArrowDropUpIcon sx={{ color: changeColor, fontSize: 32 }} />
-                  : <ArrowDropDownIcon sx={{ color: changeColor, fontSize: 32 }} />
-                }
-                <Typography variant="h6" sx={{ fontWeight: 500, color: changeColor }}>
-                  {isPositive ? '+' : ''}{detail.changeValue.toFixed(2)}
-                </Typography>
-                <Typography variant="h6" sx={{ ml: 1, fontWeight: 500, color: changeColor }}>
-                  ({isPositive ? '+' : ''}{detail.changePercent.toFixed(2)}%)
-                </Typography>
-              </Box>
-            </Box>
+            {detail.price ? (
+              <>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+                    ${(detail.price.currentPrice ?? 0).toFixed(2)}
+                  </Typography>
+                  <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                    {isPositive
+                      ? <ArrowDropUpIcon sx={{ color: changeColor, fontSize: 32 }} />
+                      : <ArrowDropDownIcon sx={{ color: changeColor, fontSize: 32 }} />
+                    }
+                    <Typography variant="h6" sx={{ fontWeight: 500, color: changeColor }}>
+                      {isPositive ? '+' : ''}{(detail.price.marketChange ?? 0).toFixed(2)}
+                    </Typography>
+                    <Typography variant="h6" sx={{ ml: 1, fontWeight: 500, color: changeColor }}>
+                      ({isPositive ? '+' : ''}{(detail.price.marketChangePercent ?? 0).toFixed(2)}%)
+                    </Typography>
+                  </Box>
+                </Box>
 
-            <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-              Last updated {formatDateTime(detail.lastUpdated)}
-            </Typography>
+                <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
+                  Last updated {formatDateTime(detail.lastUpdated ?? '')}
+                </Typography>
+              </>
+            ) : (
+              <Typography color="text.secondary" sx={{ mb: 1.5 }}>
+                No price data available.
+              </Typography>
+            )}
 
             <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mt: 1 }}>
               <Typography variant="caption" color="text.secondary">
                 {detail.assetType}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">•</Typography>
-              <Typography variant="caption" color="text.secondary">
-                {detail.market}
-              </Typography>
-              <Typography variant="caption" color="text.secondary">•</Typography>
-              <Typography variant="caption" color="text.secondary">
-                {detail.sector}
               </Typography>
               <Typography variant="caption" color="text.secondary">•</Typography>
               <Typography variant="caption" color="text.secondary">
@@ -258,42 +272,46 @@ export default function StockDetailsPage() {
             <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 2 }}>
               Trading Data
             </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              <Box>
-                <DataRow
-                  label="Day's Range"
-                  value={`${detail.dayLow.toFixed(2)} - ${detail.dayHigh.toFixed(2)}`}
-                />
-                <DataRow
-                  label="52 Week Range"
-                  value={`${detail.fiftyTwoWeekLow.toFixed(2)} - ${detail.fiftyTwoWeekHigh.toFixed(2)}`}
-                />
-                <DataRow label="Previous Close" value={`$${detail.previousClose.toFixed(2)}`} />
-                <DataRow label="Open" value={`$${detail.open.toFixed(2)}`} />
-                <DataRow
-                  label="Bid"
-                  value={`${detail.bid.toFixed(2)} x ${detail.bidSize}`}
-                />
-                <DataRow
-                  label="Ask"
-                  value={`${detail.ask.toFixed(2)} x ${detail.askSize}`}
-                />
+            {detail.price ? (
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                <Box>
+                  <DataRow
+                    label="Day's Range"
+                    value={`${(detail.price.dayLow ?? 0).toFixed(2)} - ${(detail.price.dayHigh ?? 0).toFixed(2)}`}
+                  />
+                  <DataRow
+                    label="52 Week Range"
+                    value={`${(detail.price.week52Low ?? 0).toFixed(2)} - ${(detail.price.week52High ?? 0).toFixed(2)}`}
+                  />
+                  <DataRow label="Previous Close" value={`$${(detail.price.previousClose ?? 0).toFixed(2)}`} />
+                  <DataRow label="Open" value={`$${(detail.price.marketOpen ?? 0).toFixed(2)}`} />
+                  <DataRow
+                    label="Bid"
+                    value={`${(detail.price.bid ?? 0).toFixed(2)} x ${detail.price.bidSize ?? 0}`}
+                  />
+                  <DataRow
+                    label="Ask"
+                    value={`${(detail.price.ask ?? 0).toFixed(2)} x ${detail.price.askSize ?? 0}`}
+                  />
+                </Box>
+                <Box>
+                  <DataRow
+                    label="50 Day Average"
+                    value={`${(detail.price.fiftyDayAverage ?? 0).toFixed(2)} (${isPositive ? '+' : ''}${(detail.price.fiftyDayAverageChange ?? 0).toFixed(2)})`}
+                  />
+                  <DataRow
+                    label="200 Day Average"
+                    value={`${(detail.price.twoHundredDayAverage ?? 0).toFixed(2)} (${(detail.price.twoHundredDayAverageChange ?? 0) >= 0 ? '+' : ''}${(detail.price.twoHundredDayAverageChange ?? 0).toFixed(2)})`}
+                  />
+                  <DataRow label="Volume" value={formatNumber(detail.price.volume ?? 0)} />
+                  <DataRow label="Avg. 10 Days Volume" value={formatNumber(detail.price.avgDailyVolume10Day ?? 0)} />
+                  <DataRow label="Avg. 3 Month Volume" value={formatNumber(detail.price.avgDailyVolume3Month ?? 0)} />
+                  <DataRow label="Market Cap" value={formatNumber(detail.price.marketCap ?? 0)} />
+                </Box>
               </Box>
-              <Box>
-                <DataRow
-                  label="50 Day Average"
-                  value={`${detail.fiftyDayAverage.toFixed(2)} (${isPositive ? '+' : ''}${detail.fiftyDayAverageChange.toFixed(2)})`}
-                />
-                <DataRow
-                  label="200 Day Average"
-                  value={`${detail.twoHundredDayAverage.toFixed(2)} (${detail.twoHundredDayAverageChange >= 0 ? '+' : ''}${detail.twoHundredDayAverageChange.toFixed(2)})`}
-                />
-                <DataRow label="Volume" value={formatNumber(detail.volume)} />
-                <DataRow label="Avg. 10 Days Volume" value={formatNumber(detail.avgVolume10Days)} />
-                <DataRow label="Avg. 3 Month Volume" value={formatNumber(detail.avgVolume3Months)} />
-                <DataRow label="Market Cap" value={formatNumber(detail.marketCap)} />
-              </Box>
-            </Box>
+            ) : (
+              <Typography color="text.secondary">No price data available.</Typography>
+            )}
           </Paper>
 
           {/* Fundamentals */}
@@ -301,67 +319,71 @@ export default function StockDetailsPage() {
             <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 2 }}>
               Fundamentals
             </Typography>
-            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-              <Box>
-                <DataRow
-                  label="P/E (TTM)"
-                  value={detail.peTrailing > 0 ? detail.peTrailing.toFixed(2) : '—'}
-                />
-                <DataRow
-                  label="P/E (Forward)"
-                  value={detail.peForward > 0 ? detail.peForward.toFixed(2) : '—'}
-                />
-                <DataRow
-                  label="Dividend Rate"
-                  value={detail.dividendRate > 0 ? `$${detail.dividendRate.toFixed(2)}` : '—'}
-                />
-                <DataRow
-                  label="Dividend Yield"
-                  value={detail.dividendYield > 0 ? `${detail.dividendYield.toFixed(2)}%` : '—'}
-                />
-                <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 0.75 }}>
-                  <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
-                      Dividend Ex Date
+            {detail.fundamentals ? (
+              <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+                <Box>
+                  <DataRow
+                    label="P/E (TTM)"
+                    value={(detail.fundamentals.peTtm ?? 0) > 0 ? (detail.fundamentals.peTtm ?? 0).toFixed(2) : '—'}
+                  />
+                  <DataRow
+                    label="P/E (Forward)"
+                    value={(detail.fundamentals.peFtm ?? 0) > 0 ? (detail.fundamentals.peFtm ?? 0).toFixed(2) : '—'}
+                  />
+                  <DataRow
+                    label="Dividend Rate"
+                    value={(detail.fundamentals.dividendRate ?? 0) > 0 ? `$${(detail.fundamentals.dividendRate ?? 0).toFixed(2)}` : '—'}
+                  />
+                  <DataRow
+                    label="Dividend Yield"
+                    value={(detail.price?.dividendYield ?? 0) > 0 ? `${(detail.price?.dividendYield ?? 0).toFixed(2)}%` : '—'}
+                  />
+                  <Box sx={{ display: 'flex', justifyContent: 'space-between', py: 0.75 }}>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                      <Typography variant="body2" color="text.secondary" sx={{ fontWeight: 500 }}>
+                        Dividend Ex Date
+                      </Typography>
+                      <InfoTooltip text="The ex-dividend date is the cut-off day that determines whether an investor is entitled to a company's upcoming dividend payment. If you buy a stock on or after this date, you will not receive the dividend; if you buy before it, you are eligible to receive it." />
+                    </Box>
+                    <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.primary' }}>
+                      {formatDateOnly(detail.fundamentals.dividendExDate ?? '')}
                     </Typography>
-                    <InfoTooltip text="The ex-dividend date is the cut-off day that determines whether an investor is entitled to a company's upcoming dividend payment. If you buy a stock on or after this date, you will not receive the dividend; if you buy before it, you are eligible to receive it." />
                   </Box>
-                  <Typography variant="body2" sx={{ fontWeight: 500, color: 'text.primary' }}>
-                    {formatDateOnly(detail.dividendExDate)}
-                  </Typography>
+                  <DataRow
+                    label="Dividend Pay Date"
+                    value={formatDateOnly(detail.fundamentals.dividendPayDate ?? '')}
+                  />
                 </Box>
-                <DataRow
-                  label="Dividend Pay Date"
-                  value={formatDateOnly(detail.dividendPayDate)}
-                />
+                <Box>
+                  <DataRow
+                    label="Next Earnings Date"
+                    value={formatDateOnly(detail.fundamentals.nextEarningsDate ?? '')}
+                  />
+                  <DataRow
+                    label="Earnings Start Date"
+                    value={formatDateOnly(detail.fundamentals.earningsStartDate ?? '')}
+                  />
+                  <DataRow
+                    label="Earnings End Date"
+                    value={formatDateOnly(detail.fundamentals.earningsEndDate ?? '')}
+                  />
+                  <DataRow
+                    label="Avg. Analyst Rating"
+                    value={(detail.fundamentals.averageAnalystRating ?? 0) > 0 ? (detail.fundamentals.averageAnalystRating ?? 0).toFixed(1) : '—'}
+                  />
+                  <DataRow
+                    label="Analyst Rating"
+                    value={detail.fundamentals.analystRatingLevel ?? '—'}
+                  />
+                  <DataRow
+                    label="1Y Price Target"
+                    value={(detail.fundamentals.oneYearPriceTarget ?? 0) > 0 ? `$${(detail.fundamentals.oneYearPriceTarget ?? 0).toFixed(2)}` : '—'}
+                  />
+                </Box>
               </Box>
-              <Box>
-                <DataRow
-                  label="Next Earnings Date"
-                  value={formatDateOnly(detail.nextEarningsDate)}
-                />
-                <DataRow
-                  label="Earnings Start Date"
-                  value={formatDateOnly(detail.earningsStartDate)}
-                />
-                <DataRow
-                  label="Earnings End Date"
-                  value={formatDateOnly(detail.earningsEndDate)}
-                />
-                <DataRow
-                  label="Avg. Analyst Rating"
-                  value={detail.averageAnalystRating > 0 ? detail.averageAnalystRating.toFixed(1) : '—'}
-                />
-                <DataRow
-                  label="Analyst Rating"
-                  value={detail.analystRatingLevel}
-                />
-                <DataRow
-                  label="1Y Price Target"
-                  value={detail.oneYearPriceTarget > 0 ? `$${detail.oneYearPriceTarget.toFixed(2)}` : '—'}
-                />
-              </Box>
-            </Box>
+            ) : (
+              <Typography color="text.secondary">No fundamentals data available.</Typography>
+            )}
           </Paper>
         </Box>
       )}

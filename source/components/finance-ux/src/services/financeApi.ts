@@ -19,6 +19,77 @@ export const searchStocks = async (query: string): Promise<Stock[]> => {
   return data.stockList ?? [];
 };
 
+// ── Stock Details ─────────────────────────────────────────────────────────────
+
+export interface StockPriceDto {
+  currentPrice: number | null;
+  previousClose: number | null;
+  marketOpen: number | null;
+  dayHigh: number | null;
+  dayLow: number | null;
+  marketChange: number | null;
+  marketChangePercent: number | null;
+  volume: number | null;
+  marketTime: string | null;
+  bid: number | null;
+  ask: number | null;
+  bidSize: number | null;
+  askSize: number | null;
+  preMarketPrice: number | null;
+  preMarketChange: number | null;
+  preMarketChangePercent: number | null;
+  week52High: number | null;
+  week52Low: number | null;
+  fiftyDayAverage: number | null;
+  fiftyDayAverageChange: number | null;
+  twoHundredDayAverage: number | null;
+  twoHundredDayAverageChange: number | null;
+  avgDailyVolume3Month: number | null;
+  avgDailyVolume10Day: number | null;
+  marketCap: number | null;
+  dividendYield: number | null;
+}
+
+export interface StockFundamentalsDto {
+  peTtm: number | null;
+  peFtm: number | null;
+  epsTtm: number | null;
+  epsForward: number | null;
+  epsCurrentYear: number | null;
+  priceEpsCurrentYear: number | null;
+  dividendRate: number | null;
+  dividendExDate: string | null;
+  dividendPayDate: string | null;
+  nextEarningsDate: string | null;
+  earningsStartDate: string | null;
+  earningsEndDate: string | null;
+  averageAnalystRating: number | null;
+  analystRatingLevel: string | null;
+  oneYearPriceTarget: number | null;
+  priceTargetUpdatedDate: string | null;
+}
+
+export interface StockDetailsDto {
+  symbol: string;
+  name: string;
+  displayName: string | null;
+  assetType: string | null;
+  industry: string | null;
+  market: string | null;
+  optionSupported: boolean;
+  lastUpdated: string | null;
+  price: StockPriceDto | null;
+  fundamentals: StockFundamentalsDto | null;
+}
+
+export const getStockDetails = async (symbol: string): Promise<StockDetailsDto> => {
+  const { data } = await apiClient.post<ApiResponse<StockDetailsDto>>(
+    '/api/stocks/details',
+    { symbol }
+  );
+  return data;
+};
+
 // ── Accounts ──────────────────────────────────────────────────────────────────
 
 export interface AccountDto {
