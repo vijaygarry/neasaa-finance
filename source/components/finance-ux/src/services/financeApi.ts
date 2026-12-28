@@ -105,6 +105,82 @@ export const refreshStockData = async (symbol: string, provider?: string): Promi
   return data;
 };
 
+// ── Stock Options ─────────────────────────────────────────────────────────────
+
+export interface OptionContractDetailDto {
+  contractId: number;
+  strikePrice: number;
+  lotSize: number;
+  optionSymbol: string;
+  optionPrice: number | null;
+  bid: number | null;
+  ask: number | null;
+  change: number | null;
+  changePercent: number | null;
+  openInterest: number | null;
+  volume: number | null;
+  delta: number | null;
+  gamma: number | null;
+  theta: number | null;
+  vega: number | null;
+  rho: number | null;
+  iv: number | null;
+  priceUpdatedDate: string | null;
+}
+
+export interface ExpirationGroupDto {
+  expirationDate: string;
+  frequency: string;
+  earningsBeforeExpiration: boolean;
+  dividendBeforeExpiration: boolean;
+  calls: OptionContractDetailDto[] | null;
+  puts: OptionContractDetailDto[] | null;
+}
+
+export interface EarningsDateDto {
+  date: string;
+  fabricated: boolean;
+}
+
+export interface StockOptionsDto {
+  symbol: string;
+  currentPrice: number | null;
+  earningsDates: EarningsDateDto[];
+  dividendExDate: string | null;
+  expirations: ExpirationGroupDto[];
+}
+
+export interface RefreshStockOptionsDto {
+  symbol: string;
+  expirationsProcessed: number;
+  contractsUpserted: number;
+  pricesUpdated: number;
+  lastUpdated: string | null;
+}
+
+export const refreshStockOptions = async (symbol: string): Promise<RefreshStockOptionsDto> => {
+  const { data } = await apiClient.post<ApiResponse<RefreshStockOptionsDto>>(
+    '/api/stocks/options/refresh',
+    { symbol }
+  );
+  return data;
+};
+
+export const getStockOptions = async (params: {
+  symbol: string;
+  period: string;
+  includeWeekly: boolean;
+  priceFrom?: number;
+  priceTo?: number;
+  optionType: 'CALL' | 'PUT' | 'ALL';
+}): Promise<StockOptionsDto> => {
+  const { data } = await apiClient.post<ApiResponse<StockOptionsDto>>(
+    '/api/stocks/options',
+    params
+  );
+  return data;
+};
+
 // ── Accounts ──────────────────────────────────────────────────────────────────
 
 export interface AccountDto {

@@ -1,12 +1,26 @@
 CREATE TABLE finance_schema.mstoptioncontract (
     contractid bigint NOT NULL,
+    optionsymbol character varying(21) NOT NULL,
     underlyingassetid integer NOT NULL,
     optiontype character varying(4) NOT NULL,
     strikeprice numeric(15,4) NOT NULL,
     expirydate date NOT NULL,
     frequency character varying(10) NOT NULL,
     lotsize integer DEFAULT 100 NOT NULL,
-    optionsymbol character varying(21) NOT NULL,
+    optionprice numeric(15,4),
+    bid numeric(15,4),
+    ask numeric(15,4),
+    change numeric(15,4),
+    changepercent numeric(10,4),
+    openinterest integer,
+    volume integer,
+    delta numeric(10,6),
+    gamma numeric(10,6),
+    theta numeric(10,6),
+    vega numeric(10,6),
+    rho numeric(10,6),
+    iv numeric(10,6),
+    priceupdateddate timestamp with time zone,
     createdby integer NOT NULL,
     createddate timestamp with time zone NOT NULL,
     CONSTRAINT mstoptioncontract_frequency_check CHECK (((frequency)::text = ANY ((ARRAY['WEEKLY'::character varying, 'MONTHLY'::character varying])::text[]))),
@@ -15,7 +29,7 @@ CREATE TABLE finance_schema.mstoptioncontract (
 
 ALTER TABLE finance_schema.mstoptioncontract OWNER TO finance_master;
 
-COMMENT ON TABLE finance_schema.mstoptioncontract IS 'Option contract definitions (calls and puts) for assets where optionsupported is true. Static data only — price data is in mstoptionprice and txtoptionpricehistory.';
+COMMENT ON TABLE finance_schema.mstoptioncontract IS 'Option contract definitions with current price snapshot. Static contract data and latest price/Greeks are stored in one row per contract. Price history is tracked separately in txtoptionpricehistory.';
 
 COMMENT ON COLUMN finance_schema.mstoptioncontract.contractid IS 'Unique identifier for each option contract.';
 
@@ -32,6 +46,34 @@ COMMENT ON COLUMN finance_schema.mstoptioncontract.frequency IS 'Expiry cycle of
 COMMENT ON COLUMN finance_schema.mstoptioncontract.lotsize IS 'Number of shares per contract. Industry standard is 100.';
 
 COMMENT ON COLUMN finance_schema.mstoptioncontract.optionsymbol IS 'OCC standard option symbol as returned by the data feed API. e.g. TSLA230804C00020000. Format: symbol + YYMMDD + C/P + strike x 1000 zero-padded to 8 digits.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.optionprice IS 'Current market price (premium) of the option contract.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.bid IS 'Current bid price for the option contract.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.ask IS 'Current ask price for the option contract.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.change IS 'Dollar change in option price from the previous close.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.changepercent IS 'Percentage change in option price from the previous close.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.openinterest IS 'Total number of outstanding open contracts.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.volume IS 'Number of contracts traded during the current session.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.delta IS 'Rate of change of option price with respect to underlying price.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.gamma IS 'Rate of change of delta with respect to underlying price.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.theta IS 'Rate of time decay of the option price per day.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.vega IS 'Rate of change of option price with respect to implied volatility.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.rho IS 'Rate of change of option price with respect to interest rate.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.iv IS 'Implied volatility derived from the option market price.';
+
+COMMENT ON COLUMN finance_schema.mstoptioncontract.priceupdateddate IS 'Timestamp when the price and Greeks were last refreshed from the data provider.';
 
 COMMENT ON COLUMN finance_schema.mstoptioncontract.createdby IS 'User id of the user who created this record.';
 

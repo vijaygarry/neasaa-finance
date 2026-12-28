@@ -27,28 +27,46 @@ import {
   Chip,
   Divider,
   Alert,
+  CircularProgress,
 } from '@mui/material';
-import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
-import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useSearchParams } from 'react-router-dom';
-import { searchStocks, Stock } from '../services/financeApi';
-import { SAMPLE_OPTIONS_CHAIN, ExpirationData } from '../utils/sampleOptionsChain';
-import { SAMPLE_STOCKS, StockDetail } from '../utils/sampleStocks';
-import { formatDateTime, formatExpiryLabel, PERIODS, PERIOD_DAYS, Period } from '../utils/dateUtils';
+import { searchStocks, getStockOptions, refreshStockOptions, Stock, StockOptionsDto, ExpirationGroupDto } from '../services/financeApi';
+import { formatExpiryLabel, parseDateOnly, PERIODS, PERIOD_TO_API, Period } from '../utils/dateUtils';
+import { EarningsDateDto } from '../services/financeApi';
 import { formatCount } from '../utils/numberUtils';
 import EventBanner, { EventMarker } from '../components/EventBanner';
 
-function getEvents(detail: StockDetail): EventMarker[] {
-  const today = new Date().toISOString().slice(0, 10);
+function daysUntil(dateStr: string): number {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const expiry = parseDateOnly(dateStr);
+  return Math.max(0, Math.round((expiry.getTime() - today.getTime()) / (1000 * 60 * 60 * 24)));
+}
+
+function getEventsBeforeGroup(
+  expirations: ExpirationGroupDto[],
+  idx: number,
+  earningsDates: EarningsDateDto[],
+  dividendExDate: string | null,
+): EventMarker[] {
+  const current = expirations[idx];
+  const prev = idx > 0 ? expirations[idx - 1] : null;
   const events: EventMarker[] = [];
-  if (detail.dividendExDate && detail.dividendExDate >= today) {
-    events.push({ type: 'dividend', label: 'Dividend Ex-Date', date: detail.dividendExDate });
-  }
-  if (detail.nextEarningsDate && detail.nextEarningsDate >= today) {
-    events.push({ type: 'earnings', label: 'Earnings', date: detail.nextEarningsDate });
+
+  // All earnings dates that newly fall in (prevExpiry, currentExpiry]
+  earningsDates
+    .filter(e => e.date <= current.expirationDate && (!prev || e.date > prev.expirationDate))
+    .forEach(e => events.push({
+      type: 'earnings',
+      label: e.fabricated ? 'Earnings (approx)' : 'Earnings',
+      date: e.date,
+    }));
+
+  if (current.dividendBeforeExpiration && (!prev || !prev.dividendBeforeExpiration) && dividendExDate) {
+    events.push({ type: 'dividend', label: 'Dividend Ex-Date', date: dividendExDate });
   }
   return events.sort((a, b) => a.date.localeCompare(b.date));
 }
@@ -67,7 +85,7 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
   const [selectedOption, setSelectedOption] = useState<Stock | null>(null);
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [options, setOptions] = useState<Stock[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [searchLoading, setSearchLoading] = useState(false);
   const [period, setPeriod] = useState<Period>('3M');
   const [weeklyOptions, setWeeklyOptions] = useState(false);
   const [priceFrom, setPriceFrom] = useState('');
@@ -82,10 +100,13 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
 
   const paramSymbol = (searchParams.get('symbol') ?? '').toUpperCase();
 
-  const [filteredExpirations, setFilteredExpirations] = useState<ExpirationData[] | null>(null);
+  const [stockOptionsData, setStockOptionsData] = useState<StockOptionsDto | null>(null);
   const [currentSymbol, setCurrentSymbol] = useState('');
+  const [fetchLoading, setFetchLoading] = useState(false);
+  const [refreshLoading, setRefreshLoading] = useState(false);
   const [collapsedDates, setCollapsedDates] = useState<Set<string>>(new Set());
   const [error, setError] = useState('');
+  const [refreshInfo, setRefreshInfo] = useState('');
 
   const toggleExpiration = (date: string) => {
     setCollapsedDates(prev => {
@@ -94,13 +115,8 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
       return next;
     });
   };
-  const collapseAll = () => setCollapsedDates(new Set(filteredExpirations?.map(e => e.date) ?? []));
+  const collapseAll = () => setCollapsedDates(new Set(stockOptionsData?.expirations.map(e => e.expirationDate) ?? []));
   const expandAll  = () => setCollapsedDates(new Set());
-
-  const stockInfo = SAMPLE_STOCKS.find(s => s.symbol === currentSymbol);
-  const events = stockInfo ? getEvents(stockInfo) : [];
-  const isPositive = stockInfo ? stockInfo !== null && stockInfo.changeValue >= 0: false;
-  const changeColor = isPositive ? 'success.main' : 'error.main';
 
   const handleInputChange = useCallback(async (
     _: React.SyntheticEvent,
@@ -114,115 +130,119 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
       return;
     }
     setSelectedOption(null);
-    setLoading(true);
+    setSearchLoading(true);
     try {
       const results = await searchStocks(value);
       setOptions(results);
     } catch {
       setOptions([]);
     } finally {
-      setLoading(false);
+      setSearchLoading(false);
     }
   }, []);
 
-  function applyFilters(sym: string) {
-    const from = priceFrom ? parseFloat(priceFrom) : null;
-    const to = priceTo ? parseFloat(priceTo) : null;
+  async function fetchOptions(sym: string) {
+    setRefreshInfo('');
+    const from = priceFrom ? parseFloat(priceFrom) : undefined;
+    const to   = priceTo   ? parseFloat(priceTo)   : undefined;
 
-    if (from !== null && isNaN(from)) {
+    if (priceFrom && isNaN(from!)) {
       setError('Price From must be a valid number.');
       return;
     }
-    if (to !== null && isNaN(to)) {
+    if (priceTo && isNaN(to!)) {
       setError('Price To must be a valid number.');
       return;
     }
-    if (from !== null && to !== null && from > to) {
+    if (from != null && to != null && from > to) {
       setError('Price From must be less than Price To.');
       return;
     }
 
-    const chain = SAMPLE_OPTIONS_CHAIN[sym];
-    if (!chain) {
-      setError('No options data available for this stock.');
-      setFilteredExpirations(null);
+    setError('');
+    setStockOptionsData(null);
+    setCurrentSymbol('');
+    setFetchLoading(true);
+    try {
+      const result = await getStockOptions({
+        symbol: sym,
+        period: PERIOD_TO_API[period],
+        includeWeekly: weeklyOptions,
+        priceFrom: from,
+        priceTo: to,
+        optionType: 'ALL',
+      });
+      setStockOptionsData(result);
+      setCurrentSymbol(sym);
+      setCollapsedDates(new Set());
+    } catch (err: any) {
+      const msg = err?.response?.data?.operationMessage ?? err?.message ?? 'Failed to load options data.';
+      setError(msg);
+    } finally {
+      setFetchLoading(false);
+    }
+  }
+
+  async function handleFetchLatest() {
+    const sym = currentSymbol || inputValue.split(' — ')[0].trim().toUpperCase();
+    if (!sym) {
+      setError('Search for a stock first before fetching latest data.');
       return;
     }
-
-    setCurrentSymbol(sym);
-    setCollapsedDates(new Set());
-    const maxDTE = PERIOD_DAYS[period];
-    let exps = chain.expirations.filter(exp => {
-      if (exp.daysToExpiry > maxDTE) return false;
-      if (!weeklyOptions && exp.isWeekly) return false;
-      return true;
-    });
-
-    if (from !== null || to !== null) {
-      const low = from ?? 0;
-      const high = to ?? Infinity;
-      exps = exps
-        .map(exp => ({
-          ...exp,
-          calls: exp.calls.filter(c => c.strike >= low && c.strike <= high),
-          puts: exp.puts.filter(p => p.strike >= low && p.strike <= high),
-        }))
-        .filter(exp =>
-          (optionType === 'call' ? exp.calls : exp.puts).length > 0
-        );
+    setError('');
+    setRefreshInfo('');
+    setRefreshLoading(true);
+    try {
+      const result = await refreshStockOptions(sym);
+      setRefreshInfo(
+        `Fetched from E*TRADE: ${result.expirationsProcessed} expiration(s), ` +
+        `${result.contractsUpserted} contract(s), ${result.pricesUpdated} price(s) updated.`
+      );
+      // Re-load the options table with the fresh DB data
+      await fetchOptions(sym);
+    } catch (err: any) {
+      const msg = err?.response?.data?.operationMessage ?? err?.message ?? 'Failed to fetch latest option data.';
+      setError(msg);
+    } finally {
+      setRefreshLoading(false);
     }
-
-    setFilteredExpirations(exps);
   }
 
   useEffect(() => {
     if (!paramSymbol) return;
-    const stockMatch = SAMPLE_STOCKS.find(s => s.symbol === paramSymbol);
-    if (!stockMatch) return;
-    const opt: Stock = { symbol: stockMatch.symbol, name: stockMatch.name, type: 'EQUITY' };
-    setSelectedOption(opt);
-    setOptions([opt]);
-    setInputValue(`${stockMatch.symbol} — ${stockMatch.name}`);
-    setError('');
-    applyFilters(stockMatch.symbol);
+    setInputValue(paramSymbol);
+    fetchOptions(paramSymbol);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paramSymbol]);
 
-  // Case 1: user picks from the suggestion dropdown — auto-submit immediately
   const handleChange = (_: React.SyntheticEvent, value: Stock | null) => {
     setSelectedOption(value);
     if (!value) {
-      setFilteredExpirations(null);
+      setStockOptionsData(null);
       setCurrentSymbol('');
       setError('');
       return;
     }
     setInputValue(`${value.symbol} — ${value.name}`);
     setDropdownOpen(false);
-    applyFilters(value.symbol);
+    fetchOptions(value.symbol);
   };
 
-  // Cases 2 & 3: Enter key or Go button — look up from whatever is typed
   const handleGo = () => {
     setError('');
-    setFilteredExpirations(null);
-    setCurrentSymbol('');
     const raw = inputValue.trim();
     if (!raw) {
       setError('Please search for and select a stock.');
       return;
     }
     const sym = raw.split(' — ')[0].trim().toUpperCase();
-    const stockMatch = SAMPLE_STOCKS.find(s => s.symbol === sym);
     setDropdownOpen(false);
-    if (stockMatch) {
-      const opt: Stock = { symbol: stockMatch.symbol, name: stockMatch.name, type: 'EQUITY' };
-      setSelectedOption(opt);
-      setOptions(prev => (prev.some(o => o.symbol === sym) ? prev : [opt, ...prev]));
-      setInputValue(`${stockMatch.symbol} — ${stockMatch.name}`);
-    }
-    applyFilters(sym);
+    fetchOptions(sym);
   };
+
+  const expirations = stockOptionsData?.expirations ?? null;
+  const displayedContracts = (exp: ExpirationGroupDto) =>
+    optionType === 'call' ? (exp.calls ?? []) : (exp.puts ?? []);
 
   return (
     <PageContainer>
@@ -242,7 +262,7 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
             onOpen={() => setDropdownOpen(true)}
             onClose={() => setDropdownOpen(false)}
             options={options}
-            loading={loading}
+            loading={searchLoading}
             getOptionLabel={(option) => `${option.symbol} — ${option.name}`}
             filterOptions={(x) => x}
             onChange={handleChange}
@@ -352,10 +372,21 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
           {/* Go button */}
           <Button
             variant="contained"
-            startIcon={<PlayArrowIcon />}
+            startIcon={fetchLoading ? <CircularProgress size={16} color="inherit" /> : <PlayArrowIcon />}
             onClick={handleGo}
+            disabled={fetchLoading || refreshLoading}
           >
             Go
+          </Button>
+
+          {/* Fetch Latest button */}
+          <Button
+            variant="outlined"
+            startIcon={refreshLoading ? <CircularProgress size={16} color="inherit" /> : undefined}
+            onClick={handleFetchLatest}
+            disabled={fetchLoading || refreshLoading}
+          >
+            {refreshLoading ? 'Fetching…' : 'Fetch Latest'}
           </Button>
         </Box>
       </Paper>
@@ -366,93 +397,85 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
         </Alert>
       )}
 
+      {refreshInfo && (
+        <Alert severity="success" sx={{ mb: 2 }} onClose={() => setRefreshInfo('')}>
+          {refreshInfo}
+        </Alert>
+      )}
+
+      {/* Loading spinner */}
+      {fetchLoading && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', py: 6 }}>
+          <CircularProgress />
+        </Box>
+      )}
+
       {/* Results */}
-      {filteredExpirations !== null && (
+      {!fetchLoading && stockOptionsData !== null && (
         <>
           {/* Stock price banner */}
-          {stockInfo && (
-            <Paper elevation={1} sx={{ p: 3, mb: 2 }}>
-              <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
-                <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
-                  {stockInfo.symbol} - {stockInfo.name}
-                </Typography>
-                <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+          <Paper elevation={1} sx={{ p: 3, mb: 2 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 1, mb: 1 }}>
+              <Typography variant="h6" sx={{ fontWeight: 'bold' }}>
+                {stockOptionsData.symbol}
+                {selectedOption?.name ? ` — ${selectedOption.name}` : ''}
+              </Typography>
+              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                <Chip
+                  label={`Type: ${optionType === 'call' ? 'Call' : 'Put'}`}
+                  color={optionType === 'call' ? 'success' : 'error'}
+                  size="small"
+                />
+                <Chip label={`Period: ${period}`} variant="outlined" size="small" />
+                <Chip label={`Options: ${weeklyOptions ? 'Weekly + Monthly' : 'Monthly'}`} variant="outlined" size="small" />
+                {(priceFrom || priceTo) && (
                   <Chip
-                    label={`Type: ${optionType === 'call' ? 'Call' : 'Put'}`}
-                    color={optionType === 'call' ? 'success' : 'error'}
+                    label={`Strike: $${priceFrom || '0'} – $${priceTo || '∞'}`}
+                    variant="outlined"
                     size="small"
                   />
-                  <Chip label={`Period: ${period}`} variant="outlined" size="small" />
-                  <Chip label={`Options: ${weeklyOptions ? 'Weekly' : 'Monthly'}`} variant="outlined" size="small" />
-                  {(priceFrom || priceTo) && (
-                    <Chip
-                      label={`Price: $${priceFrom || '0'} – $${priceTo || '∞'}`}
-                      variant="outlined"
-                      size="small"
-                    />
-                  )}
-                </Box>
+                )}
               </Box>
+            </Box>
 
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
-                  ${stockInfo.currentPrice.toFixed(2)}
-                </Typography>
-                <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                  {isPositive
-                    ? <ArrowDropUpIcon sx={{ color: changeColor, fontSize: 32 }} />
-                    : <ArrowDropDownIcon sx={{ color: changeColor, fontSize: 32 }} />
-                  }
-                  <Typography variant="h6" sx={{ fontWeight: 500, color: changeColor }}>
-                    {isPositive ? '+' : ''}{stockInfo.changeValue.toFixed(2)}
-                  </Typography>
-                  <Typography variant="h6" sx={{ ml: 1, fontWeight: 500, color: changeColor }}>
-                    ({isPositive ? '+' : ''}{stockInfo.changePercent.toFixed(2)}%)
-                  </Typography>
-                </Box>
-              </Box>
+            <Typography variant="h4" sx={{ fontWeight: 'bold' }}>
+              {stockOptionsData.currentPrice != null
+                ? `$${stockOptionsData.currentPrice.toFixed(2)}`
+                : '—'}
+            </Typography>
+          </Paper>
 
-              <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mb: 1.5 }}>
-                Last updated {formatDateTime(stockInfo.lastUpdated)}
-              </Typography>
-            </Paper>
-          )}
-
-          {filteredExpirations.length === 0 ? (
+          {expirations === null || expirations.length === 0 ? (
             <Alert severity="info">
-              No expirations found for the selected criteria. Try a longer period or enable weekly options.
+              No options found for the selected criteria. Try a longer period or enable weekly options.
             </Alert>
           ) : (
             <>
               {/* Expand / Collapse All toolbar */}
               <Box sx={{ display: 'flex', justifyContent: 'flex-end', gap: 1, mb: 1 }}>
-                <Button size="small" variant="text" onClick={expandAll}>
-                  Expand All
-                </Button>
-                <Button size="small" variant="text" onClick={collapseAll}>
-                  Collapse All
-                </Button>
+                <Button size="small" variant="text" onClick={expandAll}>Expand All</Button>
+                <Button size="small" variant="text" onClick={collapseAll}>Collapse All</Button>
               </Box>
 
-              {filteredExpirations.map((exp, idx) => {
-                const isCollapsed = collapsedDates.has(exp.date);
-                const prevDate = idx === 0 ? '' : filteredExpirations[idx - 1].date;
-                const eventsForBlock = events.filter(e =>
-                  e.date <= exp.date && (prevDate === '' || e.date > prevDate)
+              {expirations.map((exp, idx) => {
+                const isCollapsed = collapsedDates.has(exp.expirationDate);
+                const contracts = displayedContracts(exp);
+                const dte = daysUntil(exp.expirationDate);
+                const eventsForBlock = getEventsBeforeGroup(
+                  expirations, idx,
+                  stockOptionsData.earningsDates ?? [],
+                  stockOptionsData.dividendExDate,
                 );
-                const contracts = optionType === 'call' ? exp.calls : exp.puts;
-                const itmColor = 'rgba(0, 0, 0, 0.06)';
 
                 return (
-                  <Fragment key={exp.date}>
-                    {/* Events that fall between the previous expiration and this one */}
+                  <Fragment key={exp.expirationDate}>
                     {eventsForBlock.map(ev => (
-                      <EventBanner key={ev.date} event={ev} />
+                      <EventBanner key={ev.type} event={ev} />
                     ))}
 
                     <Paper elevation={2} sx={{ mb: 2, overflow: 'hidden' }}>
                       <Box
-                        onClick={() => toggleExpiration(exp.date)}
+                        onClick={() => toggleExpiration(exp.expirationDate)}
                         sx={{
                           px: 1.5,
                           py: 1,
@@ -468,104 +491,151 @@ export default function OptionsPage({ initialOptionType, pageTitle = 'Options Ch
                           {isCollapsed ? <ExpandMoreIcon fontSize="small" /> : <ExpandLessIcon fontSize="small" />}
                         </IconButton>
                         <Typography variant="subtitle1" sx={{ fontWeight: 'bold' }}>
-                          {formatExpiryLabel(exp.date)}&nbsp;({exp.isWeekly ? 'W' : 'M'})
+                          {formatExpiryLabel(exp.expirationDate)}&nbsp;
+                          ({exp.frequency === 'WEEKLY' ? 'W' : 'M'})
                         </Typography>
                         <Typography variant="caption" color="text.secondary" sx={{ ml: 1 }}>
-                          (expires in {exp.daysToExpiry} days)
+                          (expires in {dte} day{dte !== 1 ? 's' : ''})
                         </Typography>
                       </Box>
 
                       <Collapse in={!isCollapsed}>
                         <Divider />
                         {contracts.length === 0 ? (
-                        <Box sx={{ p: 2 }}>
-                          <Typography variant="body2" color="text.secondary">
-                            No contracts match the price range.
-                          </Typography>
-                        </Box>
-                      ) : (
-                        <TableContainer>
-                          <Table size="small" sx={{ minWidth: 650 }}>
-                            <TableHead>
-                              <TableRow sx={{ bgcolor: 'grey.50' }}>
-                                <TableCell sx={{ fontWeight: 'bold' }}>Strike</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Bid</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Ask</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Last</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Change</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Volume</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Open Int.</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>IV</TableCell>
-                                <TableCell align="right" sx={{ fontWeight: 'bold' }}>Delta</TableCell>
-                              </TableRow>
-                            </TableHead>
-                            <TableBody>
-                              {contracts.map(contract => (
-                                <TableRow
-                                  key={contract.strike}
-                                  sx={{
-                                    bgcolor: contract.inTheMoney ? itmColor : 'transparent',
-                                    '&:hover': { bgcolor: 'action.hover' },
-                                  }}
-                                >
-                                  <TableCell>
-                                    <Typography
-                                      variant="body2"
-                                      sx={{ fontWeight: contract.inTheMoney ? 'bold' : 'normal' }}
-                                    >
-                                      ${contract.strike.toFixed(2)}
-                                    </Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography variant="body2">${contract.bid.toFixed(2)}</Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography variant="body2">${contract.ask.toFixed(2)}</Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography variant="body2">${contract.last.toFixed(2)}</Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography
-                                      variant="body2"
-                                      sx={{ color: contract.change >= 0 ? 'success.main' : 'error.main' }}
-                                    >
-                                      {contract.change >= 0 ? '+' : ''}{contract.change.toFixed(2)}
-                                    </Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography variant="body2">{formatCount(contract.volume)}</Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography variant="body2">{formatCount(contract.openInterest)}</Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography variant="body2">
-                                      {contract.impliedVolatility.toFixed(1)}%
-                                    </Typography>
-                                  </TableCell>
-                                  <TableCell align="right">
-                                    <Typography variant="body2">
-                                      {contract.delta.toFixed(4)}
-                                    </Typography>
-                                  </TableCell>
+                          <Box sx={{ p: 2 }}>
+                            <Typography variant="body2" color="text.secondary">
+                              No {optionType} contracts for this expiration.
+                            </Typography>
+                          </Box>
+                        ) : (
+                          <TableContainer>
+                            <Table size="small" sx={{ minWidth: 900 }}>
+                              <TableHead>
+                                <TableRow sx={{ bgcolor: 'grey.50' }}>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Strike</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Last</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Open Int.</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Volume</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>IV</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Bid</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Ask</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Change</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Chg %</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Delta</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Gamma</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Theta</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Vega</TableCell>
+                                  <TableCell align="right" sx={{ fontWeight: 'bold' }}>Rho</TableCell>
+                                  <TableCell sx={{ fontWeight: 'bold' }}>Symbol</TableCell>
                                 </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </TableContainer>
-                      )}
+                              </TableHead>
+                              <TableBody>
+                                {contracts.map(contract => (
+                                  <TableRow
+                                    key={contract.contractId}
+                                    sx={{ '&:hover': { bgcolor: 'action.hover' } }}
+                                  >
+                                    <TableCell align="right">
+                                      <Typography variant="body2">${contract.strikePrice.toFixed(2)}</Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.optionPrice != null ? `$${contract.optionPrice.toFixed(2)}` : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.openInterest != null ? formatCount(contract.openInterest) : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.volume != null ? formatCount(contract.volume) : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.iv != null ? `${(contract.iv * 100).toFixed(1)}%` : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.bid != null ? `$${contract.bid.toFixed(2)}` : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.ask != null ? `$${contract.ask.toFixed(2)}` : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2" sx={{ color: contract.change != null ? (contract.change >= 0 ? 'success.main' : 'error.main') : 'inherit' }}>
+                                        {contract.change != null ? `${contract.change >= 0 ? '+' : ''}${contract.change.toFixed(2)}` : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2" sx={{ color: contract.changePercent != null ? (contract.changePercent >= 0 ? 'success.main' : 'error.main') : 'inherit' }}>
+                                        {contract.changePercent != null ? `${contract.changePercent >= 0 ? '+' : ''}${contract.changePercent.toFixed(2)}%` : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.delta != null ? contract.delta.toFixed(4) : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.gamma != null ? contract.gamma.toFixed(4) : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.theta != null ? contract.theta.toFixed(4) : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.vega != null ? contract.vega.toFixed(4) : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell align="right">
+                                      <Typography variant="body2">
+                                        {contract.rho != null ? contract.rho.toFixed(4) : '—'}
+                                      </Typography>
+                                    </TableCell>
+                                    <TableCell>
+                                      <Typography variant="body2" color="text.secondary" sx={{ fontFamily: 'monospace', fontSize: '0.75rem' }}>
+                                        {contract.optionSymbol}
+                                      </Typography>
+                                    </TableCell>
+                                  </TableRow>
+                                ))}
+                              </TableBody>
+                            </Table>
+                          </TableContainer>
+                        )}
                       </Collapse>
                     </Paper>
                   </Fragment>
                 );
               })}
 
-              {/* Events that fall after the last expiration in the filtered list */}
-              {events
-                .filter(e => e.date > filteredExpirations[filteredExpirations.length - 1].date)
-                .map(ev => <EventBanner key={ev.date} event={ev} />)
-              }
+              {/* Events that fall after the last expiration */}
+              {(() => {
+                const lastExp = expirations[expirations.length - 1];
+                const trailing: EventMarker[] = [];
+                (stockOptionsData.earningsDates ?? [])
+                  .filter(e => e.date > lastExp.expirationDate)
+                  .forEach(e => trailing.push({
+                    type: 'earnings',
+                    label: e.fabricated ? 'Earnings (approx)' : 'Earnings',
+                    date: e.date,
+                  }));
+                if (!lastExp.dividendBeforeExpiration && stockOptionsData.dividendExDate) {
+                  trailing.push({ type: 'dividend', label: 'Dividend Ex-Date', date: stockOptionsData.dividendExDate });
+                }
+                return trailing.map(ev => <EventBanner key={ev.type} event={ev} />);
+              })()}
             </>
           )}
         </>
