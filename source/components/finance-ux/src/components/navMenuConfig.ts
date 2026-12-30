@@ -16,6 +16,7 @@ export const navItems: NavItem[] = [
     { label: 'Transaction History', path: '/accounts/transactions' },
   ]},
   { label: 'Calculators', paths: [
+    { label: 'All Calculators', path: '/calculators' },
     { label: 'Loan Calculator', path: '/calculators/loan' },
     { label: 'Advanced Loan Calculator', path: '/calculators/advanced-loan' },
     { label: 'Mortgage Calculator', path: '/calculators/mortgage' },

@@ -12,6 +12,7 @@ import MortgageCalculatorPage from './pages/MortgageCalculatorPage';
 import AdvancedLoanCalculatorPage from './pages/AdvancedLoanCalculatorPage';
 import CompoundingCalculatorPage from './pages/CompoundingCalculatorPage';
 import RefinanceCalculatorPage from './pages/RefinanceCalculatorPage';
+import CalculatorsPage from './pages/CalculatorsPage';
 import { AccountProvider } from './context/AccountContext';
 
 function App() {
@@ -28,6 +29,7 @@ function App() {
             <Route path="/accounts" element={<Navigate to="/accounts/positions" replace />} />
             <Route path="/accounts/positions" element={<AccountPositionPage />} />
             <Route path="/accounts/transactions" element={<AccountTransactionsPage />} />
+            <Route path="/calculators" element={<CalculatorsPage />} />
             <Route path="/calculators/loan" element={<LoanCalculatorPage />} />
             <Route path="/calculators/mortgage" element={<MortgageCalculatorPage />} />
             <Route path="/calculators/advanced-loan" element={<AdvancedLoanCalculatorPage />} />
