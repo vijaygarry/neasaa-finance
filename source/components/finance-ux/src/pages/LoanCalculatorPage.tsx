@@ -1,6 +1,9 @@
 import { useState, Fragment, useEffect, useRef } from 'react';
 import PageContainer from '../components/PageContainer';
 import PageHeader from '../components/PageHeader';
+import ActionButtons from '../components/ActionButtons';
+import ResultCard from '../components/ResultCard';
+import { printStyles } from '../printStyles';
 import {
   Box,
   Typography,
@@ -212,6 +215,20 @@ export default function LoanCalculatorPage() {
     setExpandedYears(new Set());
   }
 
+  function handleClear() {
+    setHomePrice('');
+    setDownPayment('');
+    setInterestRate('6');
+    setLoanTerm('30');
+    setStartMonth(DEFAULT_START_MONTH);
+    setStartYear(String(DEFAULT_START_YEAR));
+    setErrors({});
+    setResult(null);
+    setLoanParams(null);
+    setSchedule([]);
+    setExpandedYears(new Set());
+  }
+
   function handleMonthChange(e: SelectChangeEvent<number>) {
     setStartMonth(e.target.value as number);
   }
@@ -240,7 +257,7 @@ export default function LoanCalculatorPage() {
       <PageHeader
         title="Loan Calculator"
         actions={result ? (
-          <Button variant="outlined" onClick={handlePrint} sx={{ '@media print': { display: 'none' } }}>
+          <Button variant="outlined" onClick={handlePrint} sx={{ ...printStyles.hide }}>
             Save as PDF
           </Button>
         ) : undefined}
@@ -248,8 +265,8 @@ export default function LoanCalculatorPage() {
 
       <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
         {/* Form */}
-        <Grid size={{ xs: 12, md: 4 }} sx={{ '@media print': { display: 'none' } }}>
-          <Paper sx={{ p: 3 }}>
+        <Grid size={{ xs: 12, md: 4 }} sx={{ ...printStyles.hide }}>
+          <Paper sx={{ p: { xs: 2, md: 3 } }}>
             <Grid container spacing={3}>
               {/* Loan Value */}
               <Grid size={{ xs: 12 }}>
@@ -283,7 +300,7 @@ export default function LoanCalculatorPage() {
               </Grid>
 
               {/* Interest Rate | Loan Term */}
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Interest Rate"
                   value={interestRate}
@@ -294,7 +311,7 @@ export default function LoanCalculatorPage() {
                   helperText={errors.interestRate}
                 />
               </Grid>
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Loan Term"
                   value={loanTerm}
@@ -307,7 +324,7 @@ export default function LoanCalculatorPage() {
               </Grid>
 
               {/* Start Month | Start Year */}
-              <Grid size={{ xs: 7 }}>
+              <Grid size={{ xs: 12, sm: 7 }}>
                 <FormControl fullWidth>
                   <InputLabel>Start Month</InputLabel>
                   <Select<number> value={startMonth} label="Start Month" onChange={handleMonthChange}>
@@ -319,7 +336,7 @@ export default function LoanCalculatorPage() {
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid size={{ xs: 5 }}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <TextField
                   label="Start Year"
                   value={startYear}
@@ -333,18 +350,16 @@ export default function LoanCalculatorPage() {
 
               {/* Calculate */}
               <Grid size={{ xs: 12 }}>
-                <Button variant="contained" size="large" fullWidth onClick={handleCalculate}>
-                  Calculate
-                </Button>
+                <ActionButtons primaryLabel="Calculate" onPrimary={handleCalculate} onSecondary={handleClear} />
               </Grid>
             </Grid>
           </Paper>
         </Grid>
 
         {/* Results */}
-        <Grid size={{ xs: 12, md: 8 }} sx={{ '@media print': { flexBasis: '100%', maxWidth: '100%' } }}>
+        <Grid size={{ xs: 12, md: 8 }} sx={{ ...printStyles.expandFull }}>
           {result && loanParams && (
-            <Paper sx={{ p: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+            <Paper sx={{ p: { xs: 2, md: 3 }, ...printStyles.resultPaper }}>
               {/* Loan details — always visible on screen and in print */}
               <Box
                 sx={{
@@ -352,7 +367,7 @@ export default function LoanCalculatorPage() {
                   p: 2,
                   backgroundColor: '#e3f2fd',
                   borderRadius: 1,
-                  '@media print': { borderRadius: 0 },
+                  ...printStyles.card,
                 }}
               >
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: '#1565c0' }}>
@@ -381,26 +396,7 @@ export default function LoanCalculatorPage() {
               <Grid container spacing={2}>
                 {resultItems.map(({ label, value }) => (
                   <Grid size={{ xs: 12, sm: 6 }} key={label}>
-                    <Box
-                      sx={{
-                        p: 2,
-                        borderRadius: 1,
-                        bgcolor: 'action.hover',
-                        height: '100%',
-                        '@media print': {
-                          backgroundColor: '#e3f2fd',
-                          borderLeft: '4px solid #1565c0',
-                          borderRadius: 0,
-                        },
-                      }}
-                    >
-                      <Typography variant="body2" color="text.secondary" gutterBottom>
-                        {label}
-                      </Typography>
-                      <Typography variant="h6" sx={{ fontWeight: 600 }}>
-                        {value}
-                      </Typography>
-                    </Box>
+                    <ResultCard label={label} value={value} />
                   </Grid>
                 ))}
               </Grid>
@@ -411,13 +407,13 @@ export default function LoanCalculatorPage() {
 
       {/* Amortization Table */}
       {yearGroups.length > 0 && (
-        <Paper sx={{ mt: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+        <Paper sx={{ mt: 3, ...printStyles.resultPaper }}>
           <Box sx={{ p: 2, pb: 1 }}>
             <Typography variant="h6">Amortization Schedule</Typography>
           </Box>
-          <TableContainer sx={{ maxHeight: 520, '@media print': { maxHeight: 'none', overflow: 'visible' } }}>
+          <TableContainer sx={{ maxHeight: 520, overflowX: 'auto', ...printStyles.tableContainer }}>
             <Table stickyHeader size="small">
-              <TableHead sx={{ '@media print': { '& th': { backgroundColor: '#1565c0', color: '#ffffff' } } }}>
+              <TableHead sx={{ ...printStyles.tableHead }}>
                 <TableRow>
                   <TableCell>#</TableCell>
                   <TableCell>Date</TableCell>
@@ -440,7 +436,7 @@ export default function LoanCalculatorPage() {
                       {/* Year summary row — click to expand/collapse */}
                       <TableRow
                         onClick={() => toggleYear(year)}
-                        sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', '@media print': { '& td': { backgroundColor: '#bbdefb' } } }}
+                        sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', ...printStyles.yearRow }}
                       >
                         <TableCell sx={{ fontWeight: 700 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>

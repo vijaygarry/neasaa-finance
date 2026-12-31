@@ -1,4 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { ThemeProvider, CssBaseline } from '@mui/material';
+import theme from './theme';
 import MainLayout from './layouts/MainLayout';
 import HomePage from './pages/HomePage';
 import StockDetailsPage from './pages/StockDetailsPage';
@@ -17,8 +19,10 @@ import { AccountProvider } from './context/AccountContext';
 
 function App() {
   return (
-    <AccountProvider>
-      <BrowserRouter>
+    <ThemeProvider theme={theme}>
+      <CssBaseline />
+      <AccountProvider>
+        <BrowserRouter>
         <Routes>
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
@@ -37,8 +41,9 @@ function App() {
             <Route path="/calculators/compounding" element={<CompoundingCalculatorPage />} />
           </Route>
         </Routes>
-      </BrowserRouter>
-    </AccountProvider>
+        </BrowserRouter>
+      </AccountProvider>
+    </ThemeProvider>
   );
 }
 

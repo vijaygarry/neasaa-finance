@@ -1,6 +1,9 @@
 import { useState, Fragment, useEffect, useRef } from 'react';
 import PageContainer from '../components/PageContainer';
 import PageHeader from '../components/PageHeader';
+import ActionButtons from '../components/ActionButtons';
+import { printStyles } from '../printStyles';
+import ResultCard from '../components/ResultCard';
 import {
   Box,
   Typography,
@@ -215,13 +218,13 @@ function AmortizationTable({
 }) {
   const groups = groupByYear(rows);
   return (
-    <Paper sx={{ mt: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+    <Paper sx={{ mt: 3, ...printStyles.resultPaper }}>
       <Box sx={{ p: 2, pb: 1 }}>
         <Typography variant="h6">{label}</Typography>
       </Box>
-      <TableContainer sx={{ maxHeight: 520, '@media print': { maxHeight: 'none', overflow: 'visible' } }}>
+      <TableContainer sx={{ maxHeight: 520, overflowX: 'auto', ...printStyles.tableContainer }}>
         <Table stickyHeader size="small">
-          <TableHead sx={{ '@media print': { '& th': { backgroundColor: '#1565c0', color: '#ffffff' } } }}>
+          <TableHead sx={{ ...printStyles.tableHead }}>
             <TableRow>
               <TableCell>#</TableCell>
               <TableCell>Date</TableCell>
@@ -243,7 +246,7 @@ function AmortizationTable({
                 <Fragment key={year}>
                   <TableRow
                     onClick={() => onToggleYear(year)}
-                    sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', '@media print': { '& td': { backgroundColor: '#bbdefb' } } }}
+                    sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', ...printStyles.yearRow }}
                   >
                     <TableCell sx={{ fontWeight: 700 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -520,6 +523,33 @@ export default function RefinanceCalculatorPage() {
     });
   }
 
+  function handleClear() {
+    setExistingPrincipal('');
+    setExistingRate('');
+    setExistingTenure('30');
+    setExistingStartMonth(DEFAULT_MONTH);
+    setExistingStartYear(String(DEFAULT_YEAR - 5));
+    setNewStartMonth(DEFAULT_MONTH);
+    setNewStartYear(String(DEFAULT_YEAR));
+    setClosingCost('');
+    setAdditionalAmount('0');
+    setNewRate('');
+    setNewTenure('30');
+    setKeepSamePayment(false);
+    setExtraPayEnabled(false);
+    setExtraPayAmount('');
+    setHomeValue('');
+    setExistingPMI('0');
+    setNewPMI('0');
+    setErrors({});
+    setCurrentScheduleShown([]);
+    setNewSchedule([]);
+    setParams(null);
+    setSummary(null);
+    setCurrentExpandedYears(new Set());
+    setNewExpandedYears(new Set());
+  }
+
   const hasResults = summary !== null;
 
   return (
@@ -527,7 +557,7 @@ export default function RefinanceCalculatorPage() {
       <PageHeader
         title="Refinance Calculator"
         actions={hasResults ? (
-          <Button variant="outlined" onClick={handlePrint} sx={{ '@media print': { display: 'none' } }}>
+          <Button variant="outlined" onClick={handlePrint} sx={{ ...printStyles.hide }}>
             Save as PDF
           </Button>
         ) : undefined}
@@ -535,8 +565,8 @@ export default function RefinanceCalculatorPage() {
 
       <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
         {/* ── Form ── */}
-        <Grid size={{ xs: 12, md: 4 }} sx={{ '@media print': { display: 'none' } }}>
-          <Paper sx={{ p: 3 }}>
+        <Grid size={{ xs: 12, md: 4 }} sx={{ ...printStyles.hide }}>
+          <Paper sx={{ p: { xs: 2, md: 3 } }}>
             <Grid container spacing={2}>
 
               {/* Existing Loan */}
@@ -559,7 +589,7 @@ export default function RefinanceCalculatorPage() {
                 />
               </Grid>
 
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Interest Rate"
                   value={existingRate}
@@ -570,7 +600,7 @@ export default function RefinanceCalculatorPage() {
                   helperText={errors.existingRate}
                 />
               </Grid>
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Tenure"
                   value={existingTenure}
@@ -582,7 +612,7 @@ export default function RefinanceCalculatorPage() {
                 />
               </Grid>
 
-              <Grid size={{ xs: 7 }}>
+              <Grid size={{ xs: 12, sm: 7 }}>
                 <FormControl fullWidth>
                   <InputLabel>Start Month</InputLabel>
                   <Select<number>
@@ -594,7 +624,7 @@ export default function RefinanceCalculatorPage() {
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid size={{ xs: 5 }}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <TextField
                   label="Start Year"
                   value={existingStartYear}
@@ -670,7 +700,7 @@ export default function RefinanceCalculatorPage() {
                 <Divider sx={{ mt: 0.5 }} />
               </Grid>
 
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Interest Rate"
                   value={newRate}
@@ -681,7 +711,7 @@ export default function RefinanceCalculatorPage() {
                   helperText={errors.newRate}
                 />
               </Grid>
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Tenure"
                   value={newTenure}
@@ -705,7 +735,7 @@ export default function RefinanceCalculatorPage() {
                 />
               </Grid>
 
-              <Grid size={{ xs: 7 }}>
+              <Grid size={{ xs: 12, sm: 7 }}>
                 <FormControl fullWidth>
                   <InputLabel>Loan Start Month</InputLabel>
                   <Select<number>
@@ -717,7 +747,7 @@ export default function RefinanceCalculatorPage() {
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid size={{ xs: 5 }}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <TextField
                   label="Loan Start Year"
                   value={newStartYear}
@@ -757,18 +787,16 @@ export default function RefinanceCalculatorPage() {
               )}
 
               <Grid size={{ xs: 12 }}>
-                <Button variant="contained" size="large" fullWidth onClick={handleCalculate}>
-                  Calculate
-                </Button>
+                <ActionButtons primaryLabel="Calculate" onPrimary={handleCalculate} onSecondary={handleClear} />
               </Grid>
             </Grid>
           </Paper>
         </Grid>
 
         {/* ── Results ── */}
-        <Grid size={{ xs: 12, md: 8 }} sx={{ '@media print': { flexBasis: '100%', maxWidth: '100%' } }}>
+        <Grid size={{ xs: 12, md: 8 }} sx={{ ...printStyles.expandFull }}>
           {summary && params && (
-            <Paper sx={{ p: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+            <Paper sx={{ p: { xs: 2, md: 3 }, ...printStyles.resultPaper }}>
 
               {/* Input parameters summary — always visible; essential when form is hidden during print */}
               <Box
@@ -777,7 +805,7 @@ export default function RefinanceCalculatorPage() {
                   p: 2,
                   backgroundColor: '#e3f2fd',
                   borderRadius: 1,
-                  '@media print': { borderRadius: 0 },
+                  ...printStyles.card,
                 }}
               >
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1, color: '#1565c0' }}>
@@ -829,16 +857,8 @@ export default function RefinanceCalculatorPage() {
               <Grid container spacing={2}>
                 {/* Current loan remaining */}
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      borderRadius: 1,
-                      bgcolor: 'action.hover',
-                      height: '100%',
-                      '@media print': { backgroundColor: '#e3f2fd', borderLeft: '4px solid #1565c0', borderRadius: 0 },
-                    }}
-                  >
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#1565c0', mb: 1 }}>
+                  <ResultCard>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main', mb: 1 }}>
                       Current Loan — Remaining
                     </Typography>
                     {([
@@ -858,21 +878,13 @@ export default function RefinanceCalculatorPage() {
                         <Typography variant="body2" sx={{ fontWeight: 600 }}>{value}</Typography>
                       </Box>
                     ))}
-                  </Box>
+                  </ResultCard>
                 </Grid>
 
                 {/* New principal balance calculation */}
                 <Grid size={{ xs: 12, sm: 6 }}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      borderRadius: 1,
-                      bgcolor: 'action.hover',
-                      height: '100%',
-                      '@media print': { backgroundColor: '#e3f2fd', borderLeft: '4px solid #1565c0', borderRadius: 0 },
-                    }}
-                  >
-                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#1565c0', mb: 1 }}>
+                  <ResultCard>
+                    <Typography variant="subtitle2" sx={{ fontWeight: 700, color: 'primary.main', mb: 1 }}>
                       New Principal Calculation
                     </Typography>
 
@@ -920,19 +932,12 @@ export default function RefinanceCalculatorPage() {
                         {formatCurrency(summary.newPrincipal)}
                       </Typography>
                     </Box>
-                  </Box>
+                  </ResultCard>
                 </Grid>
 
                 {/* New loan — full width, items in two columns */}
                 <Grid size={{ xs: 12 }}>
-                  <Box
-                    sx={{
-                      p: 2,
-                      borderRadius: 1,
-                      bgcolor: 'action.hover',
-                      '@media print': { backgroundColor: '#e8f5e9', borderLeft: '4px solid #2e7d32', borderRadius: 0 },
-                    }}
-                  >
+                  <ResultCard accentColor="#2e7d32">
                     <Typography variant="subtitle2" sx={{ fontWeight: 700, color: '#2e7d32', mb: 1 }}>
                       New Loan
                     </Typography>
@@ -966,7 +971,7 @@ export default function RefinanceCalculatorPage() {
                         </Box>
                       ))}
                     </Box>
-                  </Box>
+                  </ResultCard>
                 </Grid>
 
                 {/* Savings / Cost */}

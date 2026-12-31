@@ -1,6 +1,8 @@
 import { useState, Fragment, useEffect, useRef } from 'react';
 import PageContainer from '../components/PageContainer';
 import PageHeader from '../components/PageHeader';
+import ActionButtons from '../components/ActionButtons';
+import { printStyles } from '../printStyles';
 import {
   Box,
   Typography,
@@ -229,13 +231,13 @@ function YearTable({ yearRows, showFees, printPending }: YearTableProps) {
   if (yearRows.length === 0) return null;
 
   return (
-    <Paper sx={{ mt: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+    <Paper sx={{ mt: 3, ...printStyles.resultPaper }}>
       <Box sx={{ p: 2, pb: 1 }}>
         <Typography variant="h6">Year-by-Year Breakdown</Typography>
       </Box>
-      <TableContainer sx={{ maxHeight: 520, '@media print': { maxHeight: 'none', overflow: 'visible' } }}>
+      <TableContainer sx={{ maxHeight: 520, overflowX: 'auto', ...printStyles.tableContainer }}>
         <Table stickyHeader size="small">
-          <TableHead sx={{ '@media print': { '& th': { backgroundColor: '#1565c0', color: '#ffffff' } } }}>
+          <TableHead sx={{ ...printStyles.tableHead }}>
             <TableRow>
               <TableCell>Year</TableCell>
               <TableCell align="right">Contributions</TableCell>
@@ -252,7 +254,7 @@ function YearTable({ yearRows, showFees, printPending }: YearTableProps) {
                 <Fragment key={yr.simYear}>
                   <TableRow
                     onClick={() => toggle(yr.simYear)}
-                    sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', '@media print': { '& td': { backgroundColor: '#bbdefb' } } }}
+                    sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', ...printStyles.yearRow }}
                   >
                     <TableCell sx={{ fontWeight: 700 }}>
                       <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
@@ -305,7 +307,7 @@ function ResultSummary({ result, label, color = '#1565c0' }: SummaryProps) {
   ];
 
   return (
-    <Box sx={{ p: 2, backgroundColor: '#e3f2fd', borderRadius: 1, borderLeft: `4px solid ${color}`, mb: 2, '@media print': { borderRadius: 0 } }}>
+    <Box sx={{ p: 2, backgroundColor: '#e3f2fd', borderRadius: 1, borderLeft: `4px solid ${color}`, mb: 2, ...printStyles.card }}>
       {label && (
         <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color }}>
           {label}
@@ -343,6 +345,7 @@ interface SingleFormProps {
   onYears(v: string): void;
   onFee(v: string): void;
   onCalculate(): void;
+  onClear?: () => void;
   prefix?: string;
 }
 
@@ -391,7 +394,7 @@ function SingleForm(p: SingleFormProps) {
         </Grid>
       )}
 
-      <Grid size={{ xs: 6 }}>
+      <Grid size={{ xs: 12, sm: 6 }}>
         <TextField
           label="Annual Return"
           value={p.rate}
@@ -402,7 +405,7 @@ function SingleForm(p: SingleFormProps) {
           helperText={e[px + 'rate']}
         />
       </Grid>
-      <Grid size={{ xs: 6 }}>
+      <Grid size={{ xs: 12, sm: 6 }}>
         <TextField
           label="Duration"
           value={p.years}
@@ -427,9 +430,10 @@ function SingleForm(p: SingleFormProps) {
       </Grid>
 
       <Grid size={{ xs: 12 }}>
-        <Button variant="contained" size="large" fullWidth onClick={p.onCalculate}>
-          Calculate
-        </Button>
+        {p.onClear
+          ? <ActionButtons primaryLabel="Calculate" onPrimary={p.onCalculate} onSecondary={p.onClear} />
+          : <Button variant="contained" size="large" fullWidth onClick={p.onCalculate}>Calculate</Button>
+        }
       </Grid>
     </Grid>
   );
@@ -522,6 +526,15 @@ export default function CompoundingCalculatorPage() {
     }));
   }
 
+  function handleOtClear() {
+    setOtPrincipal('10000');
+    setOtRate(DEFAULT_RATE);
+    setOtYears(DEFAULT_YEARS);
+    setOtFee(DEFAULT_FEE);
+    setOtErrors({});
+    setOtResult(null);
+  }
+
   // ---- Handlers: Tab 1 ----
   function handleMoCalculate() {
     const errs: Record<string, string> = {};
@@ -537,6 +550,16 @@ export default function CompoundingCalculatorPage() {
       years: parseInt(mo_years, 10),
       annualFeePct: mo_fee === '' ? 0 : parseFloat(mo_fee),
     }));
+  }
+
+  function handleMoClear() {
+    setMoPrincipal(DEFAULT_PRINCIPAL);
+    setMoMonthly('500');
+    setMoRate(DEFAULT_RATE);
+    setMoYears(DEFAULT_YEARS);
+    setMoFee(DEFAULT_FEE);
+    setMoErrors({});
+    setMoResult(null);
   }
 
   // ---- Handlers: Tab 2 ----
@@ -555,6 +578,17 @@ export default function CompoundingCalculatorPage() {
       years: parseInt(su_years, 10),
       annualFeePct: su_fee === '' ? 0 : parseFloat(su_fee),
     }));
+  }
+
+  function handleSuClear() {
+    setSuPrincipal(DEFAULT_PRINCIPAL);
+    setSuMonthly('500');
+    setSuStepUp('5');
+    setSuRate(DEFAULT_RATE);
+    setSuYears(DEFAULT_YEARS);
+    setSuFee(DEFAULT_FEE);
+    setSuErrors({});
+    setSuResult(null);
   }
 
   // ---- Handlers: Tab 3 (Compare) ----
@@ -608,6 +642,26 @@ export default function CompoundingCalculatorPage() {
     setCmpBResult(runEngine(buildParams(cmpB_mode, cmpB_principal, cmpB_monthly, cmpB_stepUp, cmpB_rate, cmpB_years, cmpB_fee)));
   }
 
+  function handleCompareClear() {
+    setCmpAMode('monthly');
+    setCmpAPrincipal(DEFAULT_PRINCIPAL);
+    setCmpAMonthly('500');
+    setCmpAStepUp(DEFAULT_STEP_UP);
+    setCmpARate(DEFAULT_RATE);
+    setCmpAYears(DEFAULT_YEARS);
+    setCmpAFee(DEFAULT_FEE);
+    setCmpBMode('monthly');
+    setCmpBPrincipal(DEFAULT_PRINCIPAL);
+    setCmpBMonthly('500');
+    setCmpBStepUp(DEFAULT_STEP_UP);
+    setCmpBRate('8');
+    setCmpBYears(DEFAULT_YEARS);
+    setCmpBFee(DEFAULT_FEE);
+    setCmpErrors({});
+    setCmpAResult(null);
+    setCmpBResult(null);
+  }
+
   const hasCmpResults = cmpA_result !== null && cmpB_result !== null;
 
   // ---- Compare year-by-year table ----
@@ -628,7 +682,7 @@ export default function CompoundingCalculatorPage() {
         <Box sx={{ p: 2, pb: 1 }}>
           <Typography variant="h6">Year-by-Year Comparison</Typography>
         </Box>
-        <TableContainer sx={{ maxHeight: 540 }}>
+        <TableContainer sx={{ maxHeight: 540, overflowX: 'auto' }}>
           <Table stickyHeader size="small">
             <TableHead>
               <TableRow>
@@ -707,7 +761,7 @@ export default function CompoundingCalculatorPage() {
       <PageHeader
         title="Compounding Calculator"
         actions={(anyResult || hasCmpResults) ? (
-          <Button variant="outlined" onClick={() => setPrintPending(true)} sx={{ '@media print': { display: 'none' } }}>
+          <Button variant="outlined" onClick={() => setPrintPending(true)} sx={{ ...printStyles.hide }}>
             Save as PDF
           </Button>
         ) : undefined}
@@ -716,8 +770,8 @@ export default function CompoundingCalculatorPage() {
         Educational tool — results are hypothetical. Past returns do not predict future results.
       </Typography>
 
-      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, '@media print': { display: 'none' } }}>
-        <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)}>
+      <Box sx={{ borderBottom: 1, borderColor: 'divider', mb: 3, ...printStyles.hide }}>
+        <Tabs value={activeTab} onChange={(_, v) => setActiveTab(v)} variant="scrollable" scrollButtons="auto">
           <Tab label="One-Time" />
           <Tab label="Monthly" />
           <Tab label="Monthly + Step-up" />
@@ -728,8 +782,8 @@ export default function CompoundingCalculatorPage() {
       {/* ---- Tab 0: One-Time ---- */}
       <TabPanel value={activeTab} index={0}>
         <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
-          <Grid size={{ xs: 12, md: 4 }} sx={{ '@media print': { display: 'none' } }}>
-            <Paper sx={{ p: 3 }}>
+          <Grid size={{ xs: 12, md: 4 }} sx={{ ...printStyles.hide }}>
+            <Paper sx={{ p: { xs: 2, md: 3 } }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>One-Time Investment</Typography>
               <SingleForm
                 mode="one-time"
@@ -739,12 +793,13 @@ export default function CompoundingCalculatorPage() {
                 onPrincipal={setOtPrincipal} onMonthly={() => {}} onStepUp={() => {}}
                 onRate={setOtRate} onYears={setOtYears} onFee={setOtFee}
                 onCalculate={handleOtCalculate}
+                onClear={handleOtClear}
               />
             </Paper>
           </Grid>
-          <Grid size={{ xs: 12, md: 8 }} sx={{ '@media print': { flexBasis: '100%', maxWidth: '100%' } }}>
+          <Grid size={{ xs: 12, md: 8 }} sx={{ ...printStyles.expandFull }}>
             {ot_result && (
-              <Paper sx={{ p: 3 }}>
+              <Paper sx={{ p: { xs: 2, md: 3 } }}>
                 <ResultSummary result={ot_result} label="One-Time Investment Results" />
                 <Box sx={{ p: 2, backgroundColor: '#f3e5f5', borderRadius: 1, borderLeft: '4px solid #7b1fa2' }}>
                   <Typography variant="body2" sx={{ color: '#4a148c' }}>
@@ -765,8 +820,8 @@ export default function CompoundingCalculatorPage() {
       {/* ---- Tab 1: Monthly ---- */}
       <TabPanel value={activeTab} index={1}>
         <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
-          <Grid size={{ xs: 12, md: 4 }} sx={{ '@media print': { display: 'none' } }}>
-            <Paper sx={{ p: 3 }}>
+          <Grid size={{ xs: 12, md: 4 }} sx={{ ...printStyles.hide }}>
+            <Paper sx={{ p: { xs: 2, md: 3 } }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>Monthly Contributions</Typography>
               <SingleForm
                 mode="monthly"
@@ -776,12 +831,13 @@ export default function CompoundingCalculatorPage() {
                 onPrincipal={setMoPrincipal} onMonthly={setMoMonthly} onStepUp={() => {}}
                 onRate={setMoRate} onYears={setMoYears} onFee={setMoFee}
                 onCalculate={handleMoCalculate}
+                onClear={handleMoClear}
               />
             </Paper>
           </Grid>
-          <Grid size={{ xs: 12, md: 8 }} sx={{ '@media print': { flexBasis: '100%', maxWidth: '100%' } }}>
+          <Grid size={{ xs: 12, md: 8 }} sx={{ ...printStyles.expandFull }}>
             {mo_result && (
-              <Paper sx={{ p: 3 }}>
+              <Paper sx={{ p: { xs: 2, md: 3 } }}>
                 <ResultSummary result={mo_result} label="Monthly Investment Results" />
                 <Box sx={{ p: 2, backgroundColor: '#f3e5f5', borderRadius: 1, borderLeft: '4px solid #7b1fa2' }}>
                   <Typography variant="body2" sx={{ color: '#4a148c' }}>
@@ -800,8 +856,8 @@ export default function CompoundingCalculatorPage() {
       {/* ---- Tab 2: Step-up ---- */}
       <TabPanel value={activeTab} index={2}>
         <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
-          <Grid size={{ xs: 12, md: 4 }} sx={{ '@media print': { display: 'none' } }}>
-            <Paper sx={{ p: 3 }}>
+          <Grid size={{ xs: 12, md: 4 }} sx={{ ...printStyles.hide }}>
+            <Paper sx={{ p: { xs: 2, md: 3 } }}>
               <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 2 }}>Monthly + Annual Step-up</Typography>
               <SingleForm
                 mode="stepup"
@@ -811,12 +867,13 @@ export default function CompoundingCalculatorPage() {
                 onPrincipal={setSuPrincipal} onMonthly={setSuMonthly} onStepUp={setSuStepUp}
                 onRate={setSuRate} onYears={setSuYears} onFee={setSuFee}
                 onCalculate={handleSuCalculate}
+                onClear={handleSuClear}
               />
             </Paper>
           </Grid>
-          <Grid size={{ xs: 12, md: 8 }} sx={{ '@media print': { flexBasis: '100%', maxWidth: '100%' } }}>
+          <Grid size={{ xs: 12, md: 8 }} sx={{ ...printStyles.expandFull }}>
             {su_result && (
-              <Paper sx={{ p: 3 }}>
+              <Paper sx={{ p: { xs: 2, md: 3 } }}>
                 <ResultSummary result={su_result} label="Step-up Investment Results" />
                 <Box sx={{ p: 2, backgroundColor: '#f3e5f5', borderRadius: 1, borderLeft: '4px solid #7b1fa2' }}>
                   <Typography variant="body2" sx={{ color: '#4a148c' }}>
@@ -836,7 +893,7 @@ export default function CompoundingCalculatorPage() {
         <Grid container spacing={3} sx={{ alignItems: 'flex-start', mb: 3 }}>
           {/* Scenario A */}
           <Grid size={{ xs: 12, md: 6 }}>
-            <Paper sx={{ p: 3, borderTop: '4px solid #1565c0' }}>
+            <Paper sx={{ p: { xs: 2, md: 3 }, borderTop: '4px solid #1565c0' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <Chip label="Scenario A" size="small" sx={{ backgroundColor: '#1565c0', color: '#fff', fontWeight: 700 }} />
                 <FormControl size="small" sx={{ minWidth: 160 }}>
@@ -862,7 +919,7 @@ export default function CompoundingCalculatorPage() {
 
           {/* Scenario B */}
           <Grid size={{ xs: 12, md: 6 }}>
-            <Paper sx={{ p: 3, borderTop: '4px solid #6a1b9a' }}>
+            <Paper sx={{ p: { xs: 2, md: 3 }, borderTop: '4px solid #6a1b9a' }}>
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
                 <Chip label="Scenario B" size="small" sx={{ backgroundColor: '#6a1b9a', color: '#fff', fontWeight: 700 }} />
                 <FormControl size="small" sx={{ minWidth: 160 }}>
@@ -889,9 +946,7 @@ export default function CompoundingCalculatorPage() {
 
         {/* Compare button at the bottom of the two inputs */}
         <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
-          <Button variant="contained" size="large" sx={{ minWidth: 220 }} onClick={handleCompare}>
-            Compare Scenarios
-          </Button>
+          <ActionButtons primaryLabel="Compare Scenarios" onPrimary={handleCompare} onSecondary={handleCompareClear} />
         </Box>
 
         {/* Comparison results */}
@@ -911,7 +966,7 @@ export default function CompoundingCalculatorPage() {
               <Box sx={{ p: 2, pb: 1 }}>
                 <Typography variant="h6">Head-to-Head Comparison</Typography>
               </Box>
-              <TableContainer>
+              <TableContainer sx={{ overflowX: 'auto' }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow>

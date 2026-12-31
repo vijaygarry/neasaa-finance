@@ -1,6 +1,8 @@
 import { useState, Fragment, useEffect, useRef } from 'react';
 import PageContainer from '../components/PageContainer';
 import PageHeader from '../components/PageHeader';
+import ActionButtons from '../components/ActionButtons';
+import { printStyles } from '../printStyles';
 import {
   Box,
   Typography,
@@ -327,6 +329,22 @@ export default function AdvancedLoanCalculatorPage() {
     setExpandedYears(new Set());
   }
 
+  function handleClear() {
+    setHomePrice('');
+    setDownPayment('');
+    setInterestRate('6');
+    setLoanTerm('30');
+    setStartMonth(DEFAULT_START_MONTH);
+    setStartYear(String(DEFAULT_START_YEAR));
+    setExtraPayment('');
+    setOneTimePayments([]);
+    setErrors({});
+    setResult(null);
+    setLoanParams(null);
+    setSchedule([]);
+    setExpandedYears(new Set());
+  }
+
   function handleMonthChange(e: SelectChangeEvent<number>) {
     setStartMonth(e.target.value as number);
   }
@@ -346,7 +364,7 @@ export default function AdvancedLoanCalculatorPage() {
       <PageHeader
         title="Advanced Loan Calculator"
         actions={result ? (
-          <Button variant="outlined" onClick={handlePrint} sx={{ '@media print': { display: 'none' } }}>
+          <Button variant="outlined" onClick={handlePrint} sx={{ ...printStyles.hide }}>
             Save as PDF
           </Button>
         ) : undefined}
@@ -354,8 +372,8 @@ export default function AdvancedLoanCalculatorPage() {
 
       <Grid container spacing={3} sx={{ alignItems: 'flex-start' }}>
         {/* Form */}
-        <Grid size={{ xs: 12, md: 4 }} sx={{ '@media print': { display: 'none' } }}>
-          <Paper sx={{ p: 3 }}>
+        <Grid size={{ xs: 12, md: 4 }} sx={{ ...printStyles.hide }}>
+          <Paper sx={{ p: { xs: 2, md: 3 } }}>
             <Grid container spacing={3}>
               <Grid size={{ xs: 12 }}>
                 <TextField
@@ -386,7 +404,7 @@ export default function AdvancedLoanCalculatorPage() {
                 />
               </Grid>
 
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Interest Rate"
                   value={interestRate}
@@ -397,7 +415,7 @@ export default function AdvancedLoanCalculatorPage() {
                   helperText={errors.interestRate}
                 />
               </Grid>
-              <Grid size={{ xs: 6 }}>
+              <Grid size={{ xs: 12, sm: 6 }}>
                 <TextField
                   label="Loan Term"
                   value={loanTerm}
@@ -409,7 +427,7 @@ export default function AdvancedLoanCalculatorPage() {
                 />
               </Grid>
 
-              <Grid size={{ xs: 7 }}>
+              <Grid size={{ xs: 12, sm: 7 }}>
                 <FormControl fullWidth>
                   <InputLabel>Start Month</InputLabel>
                   <Select<number> value={startMonth} label="Start Month" onChange={handleMonthChange}>
@@ -419,7 +437,7 @@ export default function AdvancedLoanCalculatorPage() {
                   </Select>
                 </FormControl>
               </Grid>
-              <Grid size={{ xs: 5 }}>
+              <Grid size={{ xs: 12, sm: 5 }}>
                 <TextField
                   label="Start Year"
                   value={startYear}
@@ -456,48 +474,56 @@ export default function AdvancedLoanCalculatorPage() {
                   Extra One-Time Payments
                 </Typography>
                 {oneTimePayments.map((p) => (
-                  <Box key={p.id} sx={{ display: 'flex', gap: 1, mb: 1.5, alignItems: 'flex-start' }}>
-                    <TextField
-                      label="Amount"
-                      value={p.amount}
-                      onChange={(e) => updateOneTimePayment(p.id, 'amount', e.target.value)}
-                      size="small"
-                      sx={{ flex: 2 }}
-                      slotProps={{ input: { startAdornment: <InputAdornment position="start">$</InputAdornment> } }}
-                      error={!!errors[`otp_${p.id}_amount`]}
-                      helperText={errors[`otp_${p.id}_amount`]}
-                    />
-                    <FormControl size="small" sx={{ flex: 2 }}>
-                      <InputLabel>Month</InputLabel>
-                      <Select<number>
-                        value={p.month}
-                        label="Month"
-                        onChange={(e) => updateOneTimePayment(p.id, 'month', e.target.value as number)}
+                  <Grid key={p.id} container spacing={1} sx={{ mb: 1.5, alignItems: 'flex-start' }}>
+                    <Grid size={{ xs: 12, sm: 4 }}>
+                      <TextField
+                        label="Amount"
+                        value={p.amount}
+                        onChange={(e) => updateOneTimePayment(p.id, 'amount', e.target.value)}
+                        size="small"
+                        fullWidth
+                        slotProps={{ input: { startAdornment: <InputAdornment position="start">$</InputAdornment> } }}
+                        error={!!errors[`otp_${p.id}_amount`]}
+                        helperText={errors[`otp_${p.id}_amount`]}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 6, sm: 4 }}>
+                      <FormControl size="small" fullWidth>
+                        <InputLabel>Month</InputLabel>
+                        <Select<number>
+                          value={p.month}
+                          label="Month"
+                          onChange={(e) => updateOneTimePayment(p.id, 'month', e.target.value as number)}
+                        >
+                          {MONTHS.map((m, i) => (
+                            <MenuItem key={m} value={i + 1}>{m.slice(0, 3)}</MenuItem>
+                          ))}
+                        </Select>
+                      </FormControl>
+                    </Grid>
+                    <Grid size={{ xs: 5, sm: 3 }}>
+                      <TextField
+                        label="Year"
+                        value={p.year}
+                        onChange={(e) => updateOneTimePayment(p.id, 'year', e.target.value)}
+                        size="small"
+                        fullWidth
+                        slotProps={{ htmlInput: { maxLength: 4 } }}
+                        error={!!errors[`otp_${p.id}_year`]}
+                        helperText={errors[`otp_${p.id}_year`]}
+                      />
+                    </Grid>
+                    <Grid size={{ xs: 1 }}>
+                      <IconButton
+                        size="small"
+                        onClick={() => removeOneTimePayment(p.id)}
+                        sx={{ mt: 0.5, color: 'text.secondary' }}
+                        aria-label="Remove"
                       >
-                        {MONTHS.map((m, i) => (
-                          <MenuItem key={m} value={i + 1}>{m.slice(0, 3)}</MenuItem>
-                        ))}
-                      </Select>
-                    </FormControl>
-                    <TextField
-                      label="Year"
-                      value={p.year}
-                      onChange={(e) => updateOneTimePayment(p.id, 'year', e.target.value)}
-                      size="small"
-                      sx={{ flex: 1.5 }}
-                      slotProps={{ htmlInput: { maxLength: 4 } }}
-                      error={!!errors[`otp_${p.id}_year`]}
-                      helperText={errors[`otp_${p.id}_year`]}
-                    />
-                    <IconButton
-                      size="small"
-                      onClick={() => removeOneTimePayment(p.id)}
-                      sx={{ mt: 0.5, color: 'text.secondary' }}
-                      aria-label="Remove"
-                    >
-                      <DeleteIcon fontSize="small" />
-                    </IconButton>
-                  </Box>
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Grid>
+                  </Grid>
                 ))}
                 <Button variant="text" size="small" startIcon={<AddIcon />} onClick={addOneTimePayment} sx={{ mt: 0.5 }}>
                   Add One-Time Payment
@@ -505,29 +531,27 @@ export default function AdvancedLoanCalculatorPage() {
               </Grid>
 
               <Grid size={{ xs: 12 }}>
-                <Button variant="contained" size="large" fullWidth onClick={handleCalculate}>
-                  Calculate
-                </Button>
+                <ActionButtons primaryLabel="Calculate" onPrimary={handleCalculate} onSecondary={handleClear} />
               </Grid>
             </Grid>
           </Paper>
         </Grid>
 
         {/* Results */}
-        <Grid size={{ xs: 12, md: 8 }} sx={{ '@media print': { flexBasis: '100%', maxWidth: '100%' } }}>
+        <Grid size={{ xs: 12, md: 8 }} sx={{ ...printStyles.expandFull }}>
           {result && loanParams && (
-            <Paper sx={{ p: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+            <Paper sx={{ p: { xs: 2, md: 3 }, ...printStyles.resultPaper }}>
               {/* Loan details */}
               <Box
                 sx={{
                   mb: 3, p: 2, backgroundColor: '#e3f2fd', borderRadius: 1,
-                  '@media print': { borderRadius: 0 },
+                  ...printStyles.card,
                 }}
               >
                 <Typography variant="subtitle2" sx={{ fontWeight: 700, mb: 1.5, color: '#1565c0' }}>
                   Loan Details
                 </Typography>
-                <Box sx={{ display: 'flex', gap: 5, flexWrap: 'wrap' }}>
+                <Box sx={{ display: 'flex', gap: { xs: 2, md: 5 }, flexWrap: 'wrap' }}>
                   {[
                     { label: 'Loan Value', value: formatCurrency(loanParams.homePrice) },
                     {
@@ -555,8 +579,8 @@ export default function AdvancedLoanCalculatorPage() {
                 <Box
                   sx={{
                     mb: 3, p: 2, backgroundColor: '#e8f5e9', borderRadius: 1,
-                    display: 'flex', gap: 5, flexWrap: 'wrap',
-                    '@media print': { borderRadius: 0 },
+                    display: 'flex', gap: { xs: 2, md: 5 }, flexWrap: 'wrap',
+                    ...printStyles.card,
                   }}
                 >
                   <Box>
@@ -583,7 +607,7 @@ export default function AdvancedLoanCalculatorPage() {
               {/* Comparison table */}
               <Typography variant="h6" gutterBottom>Payment Comparison</Typography>
               <Divider sx={{ mb: 2 }} />
-              <TableContainer>
+              <TableContainer sx={{ overflowX: 'auto' }}>
                 <Table size="small">
                   <TableHead>
                     <TableRow>
@@ -638,7 +662,7 @@ export default function AdvancedLoanCalculatorPage() {
 
       {/* Amortization Table */}
       {yearGroups.length > 0 && (
-        <Paper sx={{ mt: 3, '@media print': { borderTop: '4px solid #1565c0' } }}>
+        <Paper sx={{ mt: 3, ...printStyles.resultPaper }}>
           <Box sx={{ p: 2, pb: 1, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <Typography variant="h6">Amortization Schedule</Typography>
             {result && (result.extraMonthlyPayment > 0 || result.hasOneTimePayments) && (
@@ -650,9 +674,9 @@ export default function AdvancedLoanCalculatorPage() {
               </Typography>
             )}
           </Box>
-          <TableContainer sx={{ maxHeight: 520, '@media print': { maxHeight: 'none', overflow: 'visible' } }}>
+          <TableContainer sx={{ maxHeight: 520, overflowX: 'auto', ...printStyles.tableContainer }}>
             <Table stickyHeader size="small">
-              <TableHead sx={{ '@media print': { '& th': { backgroundColor: '#1565c0', color: '#ffffff' } } }}>
+              <TableHead sx={{ ...printStyles.tableHead }}>
                 <TableRow>
                   <TableCell>#</TableCell>
                   <TableCell>Date</TableCell>
@@ -676,7 +700,7 @@ export default function AdvancedLoanCalculatorPage() {
                     <Fragment key={year}>
                       <TableRow
                         onClick={() => toggleYear(year)}
-                        sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', '@media print': { '& td': { backgroundColor: '#bbdefb' } } }}
+                        sx={{ bgcolor: 'action.selected', cursor: 'pointer', userSelect: 'none', ...printStyles.yearRow }}
                       >
                         <TableCell sx={{ fontWeight: 700 }}>
                           <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
