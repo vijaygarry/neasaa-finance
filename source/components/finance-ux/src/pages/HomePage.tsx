@@ -1,6 +1,6 @@
 import { Typography, Grid, Card, CardContent } from '@mui/material';
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
+import PageContainer from '../components/layout/PageContainer';
+import PageHeader from '../components/layout/PageHeader';
 
 const summaryCards = [
   { label: 'Total Balance', value: '$0.00' },

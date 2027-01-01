@@ -5,8 +5,8 @@ import BarChartIcon from '@mui/icons-material/BarChart';
 import HomeIcon from '@mui/icons-material/Home';
 import CompareArrowsIcon from '@mui/icons-material/CompareArrows';
 import TrendingUpIcon from '@mui/icons-material/TrendingUp';
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
+import PageContainer from '../../components/layout/PageContainer';
+import PageHeader from '../../components/layout/PageHeader';
 import { ReactNode } from 'react';
 
 type CalculatorEntry = {

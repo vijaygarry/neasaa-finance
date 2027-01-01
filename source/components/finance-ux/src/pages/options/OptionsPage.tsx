@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, Fragment } from 'react';
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
+import PageContainer from '../../components/layout/PageContainer';
+import PageHeader from '../../components/layout/PageHeader';
 import {
   Box,
   Paper,
@@ -33,11 +33,11 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useSearchParams } from 'react-router-dom';
-import { searchStocks, getStockOptions, refreshStockOptions, Stock, StockOptionsDto, ExpirationGroupDto } from '../services/financeApi';
-import { formatExpiryLabel, parseDateOnly, PERIODS, PERIOD_TO_API, Period } from '../utils/dateUtils';
-import { EarningsDateDto } from '../services/financeApi';
-import { formatCount } from '../utils/numberUtils';
-import EventBanner, { EventMarker } from '../components/EventBanner';
+import { searchStocks, getStockOptions, refreshStockOptions, Stock, StockOptionsDto, ExpirationGroupDto } from '../../services/financeApi';
+import { formatExpiryLabel, parseDateOnly, PERIODS, PERIOD_TO_API, Period } from '../../utils/dateUtils';
+import { EarningsDateDto } from '../../services/financeApi';
+import { formatCount } from '../../utils/numberUtils';
+import EventBanner, { EventMarker } from '../../components/shared/EventBanner';
 
 function daysUntil(dateStr: string): number {
   const today = new Date();

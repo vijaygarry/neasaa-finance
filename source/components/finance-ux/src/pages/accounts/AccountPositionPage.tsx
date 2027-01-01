@@ -1,5 +1,5 @@
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
+import PageContainer from '../../components/layout/PageContainer';
+import PageHeader from '../../components/layout/PageHeader';
 import {
   Box,
   Typography,
@@ -21,10 +21,10 @@ import ArrowBackIosNewIcon from '@mui/icons-material/ArrowBackIosNew';
 import ArrowForwardIosIcon from '@mui/icons-material/ArrowForwardIos';
 import AddIcon from '@mui/icons-material/Add';
 import { useState, useEffect } from 'react';
-import UploadCsvDialog from '../components/UploadCsvDialog';
-import AccountSelector from '../components/AccountSelector';
-import { useAccount } from '../context/AccountContext';
-import { getAccountSnapshot, getAccountSnapshotDates, AccountSnapshotItemDto } from '../services/financeApi';
+import UploadCsvDialog from '../../components/accounts/UploadCsvDialog';
+import AccountSelector from '../../components/accounts/AccountSelector';
+import { useAccount } from '../../context/AccountContext';
+import { getAccountSnapshot, getAccountSnapshotDates, AccountSnapshotItemDto } from '../../services/financeApi';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

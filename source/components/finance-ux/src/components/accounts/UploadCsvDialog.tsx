@@ -11,7 +11,7 @@ import {
   CircularProgress,
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
-import { importAccountCsv } from '../services/financeApi';
+import { importAccountCsv } from '../../services/financeApi';
 
 interface UploadCsvDialogProps {
   open: boolean;

@@ -1,7 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { ReactNode } from 'react';
-import { printStyles } from '../printStyles';
+import { printStyles } from '../../printStyles';
 
 type Props = {
   label?: string;

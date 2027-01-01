@@ -1,6 +1,6 @@
 import { Box, TextField, MenuItem, Typography, CircularProgress } from '@mui/material';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
-import { useAccount } from '../context/AccountContext';
+import { useAccount } from '../../context/AccountContext';
 
 export default function AccountSelector() {
   const { accounts, selectedAccountId, setSelectedAccountId, accountsLoading } = useAccount();

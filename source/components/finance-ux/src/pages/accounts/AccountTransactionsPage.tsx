@@ -1,6 +1,6 @@
 import { useState, useMemo } from 'react';
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
+import PageContainer from '../../components/layout/PageContainer';
+import PageHeader from '../../components/layout/PageHeader';
 import {
   Box,
   Typography,
@@ -24,9 +24,9 @@ import SearchIcon from '@mui/icons-material/Search';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import AddIcon from '@mui/icons-material/Add';
-import UploadCsvDialog from '../components/UploadCsvDialog';
-import AccountSelector from '../components/AccountSelector';
-import { useAccount } from '../context/AccountContext';
+import UploadCsvDialog from '../../components/accounts/UploadCsvDialog';
+import AccountSelector from '../../components/accounts/AccountSelector';
+import { useAccount } from '../../context/AccountContext';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 

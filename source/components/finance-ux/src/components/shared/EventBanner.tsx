@@ -1,5 +1,5 @@
 import { Box, Chip, Typography } from '@mui/material';
-import { formatDateOnly } from '../utils/dateUtils';
+import { formatDateOnly } from '../../utils/dateUtils';
 
 export interface EventMarker {
   type: 'dividend' | 'earnings';

@@ -2,18 +2,18 @@ import { useState, useCallback } from 'react';
 import {
   Box, Typography, Autocomplete, TextField, Paper, Button, Alert, CircularProgress,
 } from '@mui/material';
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
+import PageContainer from '../../components/layout/PageContainer';
+import PageHeader from '../../components/layout/PageHeader';
 import ArrowDropUpIcon from '@mui/icons-material/ArrowDropUp';
 import ArrowDropDownIcon from '@mui/icons-material/ArrowDropDown';
 import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import CallMadeIcon from '@mui/icons-material/CallMade';
-import InfoTooltip from '../components/InfoTooltip';
+import InfoTooltip from '../../components/shared/InfoTooltip';
 import { useNavigate } from 'react-router-dom';
-import { searchStocks, getStockDetails, refreshStockData, Stock, StockDetailsDto } from '../services/financeApi';
+import { searchStocks, getStockDetails, refreshStockData, Stock, StockDetailsDto } from '../../services/financeApi';
 import RefreshIcon from '@mui/icons-material/Refresh';
-import { formatDateOnly, formatDateTime } from '../utils/dateUtils';
-import { formatNumber } from '../utils/numberUtils';
+import { formatDateOnly, formatDateTime } from '../../utils/dateUtils';
+import { formatNumber } from '../../utils/numberUtils';
 
 interface DataRowProps {
   label: string;

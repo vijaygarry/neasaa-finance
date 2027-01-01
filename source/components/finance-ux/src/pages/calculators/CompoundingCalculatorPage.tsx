@@ -1,8 +1,8 @@
 import { useState, Fragment, useEffect, useRef } from 'react';
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
-import ActionButtons from '../components/ActionButtons';
-import { printStyles } from '../printStyles';
+import PageContainer from '../../components/layout/PageContainer';
+import PageHeader from '../../components/layout/PageHeader';
+import ActionButtons from '../../components/shared/ActionButtons';
+import { printStyles } from '../../printStyles';
 import {
   Box,
   Typography,

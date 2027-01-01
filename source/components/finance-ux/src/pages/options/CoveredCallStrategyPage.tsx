@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, Fragment } from 'react';
-import PageContainer from '../components/PageContainer';
-import PageHeader from '../components/PageHeader';
+import PageContainer from '../../components/layout/PageContainer';
+import PageHeader from '../../components/layout/PageHeader';
 import {
   Box,
   Paper,
@@ -32,12 +32,12 @@ import PlayArrowIcon from '@mui/icons-material/PlayArrow';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { useSearchParams } from 'react-router-dom';
-import { searchStocks, Stock } from '../services/financeApi';
-import { COVERED_CALL_CHAIN, CoveredCallExpiration } from '../utils/coveredCallOptionChain';
-import { SAMPLE_STOCKS, StockDetail } from '../utils/sampleStocks';
-import { formatDateTime, formatExpiryLabel, PERIODS, PERIOD_DAYS, Period } from '../utils/dateUtils';
-import { formatCount } from '../utils/numberUtils';
-import EventBanner, { EventMarker } from '../components/EventBanner';
+import { searchStocks, Stock } from '../../services/financeApi';
+import { COVERED_CALL_CHAIN, CoveredCallExpiration } from '../../utils/coveredCallOptionChain';
+import { SAMPLE_STOCKS, StockDetail } from '../../utils/sampleStocks';
+import { formatDateTime, formatExpiryLabel, PERIODS, PERIOD_DAYS, Period } from '../../utils/dateUtils';
+import { formatCount } from '../../utils/numberUtils';
+import EventBanner, { EventMarker } from '../../components/shared/EventBanner';
 
 function getEvents(detail: StockDetail): EventMarker[] {
   const today = new Date().toISOString().slice(0, 10);
